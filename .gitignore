@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------
+# Project documentation (kept local, not in the repository)
+# ---------------------------------------------------------------
+/AGENTS.md
+/APP.md
+/ARCHITECTURE_RULES.md
+/TECH_STACK.md
+/adr/
+
+# ---------------------------------------------------------------
+# Java / Maven
+# ---------------------------------------------------------------
+target/
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties
+HELP.md
+
+# ---------------------------------------------------------------
+# IDE
+# ---------------------------------------------------------------
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+
+# ---------------------------------------------------------------
+# OS
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# Secrets and local configuration
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.yml
+application-local.yaml
+application-local.properties
+
+# ---------------------------------------------------------------
+# Runtime data (Docker volumes, logs, load test output)
+# ---------------------------------------------------------------
+logs/
+infra/data/
+load-tests/results/
+
+# ---------------------------------------------------------------
+# Claude Code local settings
+# ---------------------------------------------------------------
+.claude/settings.local.json
