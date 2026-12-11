@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: accounts-service
+  config:
+    import: classpath:observability.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/accounts
+    username: ${DB_USER:accounts}
+    password: ${DB_PASSWORD:accounts}
+
+server:
+  port: 8081

@@ -1,15 +1,12 @@
-# ---------------------------------------------------------------
-# Project documentation (kept local, not in the repository)
-# ---------------------------------------------------------------
 /AGENTS.md
 /APP.md
 /ARCHITECTURE_RULES.md
 /TECH_STACK.md
+/DEVELOPMENT.md
+/IMPLEMENTATION_PLAN.md
+/GLOSSARY.md
 /adr/
 
-# ---------------------------------------------------------------
-# Java / Maven
-# ---------------------------------------------------------------
 target/
 *.class
 *.log
@@ -19,9 +16,6 @@ replay_pid*
 !.mvn/wrapper/maven-wrapper.properties
 HELP.md
 
-# ---------------------------------------------------------------
-# IDE
-# ---------------------------------------------------------------
 .idea/
 *.iml
 *.iws
@@ -34,16 +28,10 @@ out/
 .factorypath
 bin/
 
-# ---------------------------------------------------------------
-# OS
-# ---------------------------------------------------------------
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# ---------------------------------------------------------------
-# Secrets and local configuration
-# ---------------------------------------------------------------
 .env
 .env.*
 !.env.example
@@ -55,14 +43,8 @@ application-local.yml
 application-local.yaml
 application-local.properties
 
-# ---------------------------------------------------------------
-# Runtime data (Docker volumes, logs, load test output)
-# ---------------------------------------------------------------
 logs/
 infra/data/
 load-tests/results/
 
-# ---------------------------------------------------------------
-# Claude Code local settings
-# ---------------------------------------------------------------
 .claude/settings.local.json

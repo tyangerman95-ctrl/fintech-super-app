@@ -1,0 +1,11 @@
+**/target/
+.git/
+.idea/
+.vscode/
+.claude/
+adr/
+infra/data/
+load-tests/
+*.md
+.env
+.env.*

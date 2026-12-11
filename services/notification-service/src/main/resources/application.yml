@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: notification-service
+  config:
+    import: classpath:observability.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/notification
+    username: ${DB_USER:notification}
+    password: ${DB_PASSWORD:notification}
+
+server:
+  port: 8084

@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: processing-service
+  config:
+    import: classpath:observability.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/processing
+    username: ${DB_USER:processing}
+    password: ${DB_PASSWORD:processing}
+
+server:
+  port: 8082
