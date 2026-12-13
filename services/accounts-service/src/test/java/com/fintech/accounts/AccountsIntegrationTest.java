@@ -21,13 +21,17 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "management.tracing.export.enabled=false")
+        properties = {
+                "management.tracing.export.enabled=false",
+                "outbox.publish-interval=PT0.1S"
+        })
 public abstract class AccountsIntegrationTest {
 
     protected static final String CURRENCY = "KZT";
@@ -37,8 +41,12 @@ public abstract class AccountsIntegrationTest {
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
+    @ServiceConnection
+    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.2.2");
+
     static {
         POSTGRES.start();
+        KAFKA.start();
     }
 
     @DynamicPropertySource

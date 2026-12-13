@@ -104,6 +104,19 @@ class GatewayApplicationTests {
     }
 
     @Test
+    void apiDocsArePublicAndKnowTheirPrefix() {
+        BANK.stubFor(get(urlEqualTo("/v3/api-docs")).willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{}")));
+
+        assertThat(status("/api/bank/v3/api-docs", null)).isEqualTo(200);
+        BANK.verify(1, getRequestedFor(urlEqualTo("/v3/api-docs"))
+                .withHeader("X-Forwarded-Prefix", equalTo("/api/bank"))
+                .withHeader("X-Forwarded-Host", equalTo("localhost:" + port)));
+    }
+
+    @Test
     void limitsRequestsPerUser() {
         String busyUser = TestIdentityProvider.userToken(UUID.randomUUID().toString(), "fintech-api");
         String otherUser = TestIdentityProvider.userToken(UUID.randomUUID().toString(), "fintech-api");

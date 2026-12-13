@@ -4,6 +4,7 @@ spring:
   config:
     import:
       - classpath:observability.yml
+      - classpath:outbox.yml
       - classpath:security.yml
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/accounts

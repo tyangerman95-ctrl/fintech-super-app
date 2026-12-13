@@ -4,68 +4,45 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fintech.security.test.TestIdentityProvider;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@Testcontainers
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "management.tracing.export.enabled=false")
-class BankServiceApplicationTests {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
-    @DynamicPropertySource
-    static void identityProvider(DynamicPropertyRegistry registry) {
-        TestIdentityProvider.register(registry);
-    }
-
-    @LocalServerPort
-    int port;
+class BankServiceApplicationTests extends BankIntegrationTest {
 
     @Test
     void healthIsPublic() {
-        ResponseEntity<String> response = get("/actuator/health", null);
+        ApiResponse response = getJson(null, "/actuator/health");
 
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).contains("\"status\":\"UP\"");
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.body().get("status").asString()).isEqualTo("UP");
+    }
+
+    @Test
+    void apiDocsArePublicAndUseTheGatewayPrefix() {
+        ApiResponse direct = getJson(null, "/v3/api-docs");
+        assertThat(direct.status()).isEqualTo(200);
+        assertThat(direct.body().get("paths").has("/v1/transfers")).isTrue();
+        assertThat(direct.body().get("components").get("securitySchemes").has("keycloak")).isTrue();
+
+        ApiResponse throughGateway = getWithHeaders("/v3/api-docs", "X-Forwarded-Prefix", "/api/bank",
+                "X-Forwarded-Host", "localhost:8080");
+        assertThat(throughGateway.body().get("servers").get(0).get("url").asString())
+                .isEqualTo("http://localhost:8080/api/bank");
     }
 
     @Test
     void returnsCurrentUserFromToken() {
-        ResponseEntity<String> response = get("/v1/me", TestIdentityProvider.userToken("user-42", "fintech-api",
-                "bank-service"));
+        ApiResponse response = getWithToken(TestIdentityProvider.userToken("user-42", "fintech-api", "bank-service"),
+                "/v1/me");
 
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).contains("\"userId\":\"user-42\"");
+        assertThat(response.status()).isEqualTo(200);
+        assertThat(response.body().get("userId").asString()).isEqualTo("user-42");
     }
 
     @Test
     void rejectsMissingOrForeignTokens() {
-        assertThat(get("/v1/me", null).getStatusCode().value()).isEqualTo(401);
-        assertThat(get("/v1/me", TestIdentityProvider.serviceToken("processing-service", "accounts-service"))
-                .getStatusCode().value()).isEqualTo(401);
-        assertThat(get("/v1/me", TestIdentityProvider.expiredToken("user-42", "bank-service"))
-                .getStatusCode().value()).isEqualTo(401);
-    }
-
-    private ResponseEntity<String> get(String path, String token) {
-        RestClient.RequestHeadersSpec<?> request = RestClient.create("http://localhost:" + port).get().uri(path);
-        if (token != null) {
-            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        }
-        return request.retrieve().onStatus(status -> true, (req, res) -> {
-        }).toEntity(String.class);
+        assertThat(getJson(null, "/v1/clients/me").status()).isEqualTo(401);
+        assertThat(getWithToken(TestIdentityProvider.serviceToken("processing-service", "accounts-service"),
+                "/v1/clients/me").status()).isEqualTo(401);
+        assertThat(getWithToken(TestIdentityProvider.expiredToken("user-42", "bank-service"), "/v1/clients/me")
+                .status()).isEqualTo(401);
     }
 }

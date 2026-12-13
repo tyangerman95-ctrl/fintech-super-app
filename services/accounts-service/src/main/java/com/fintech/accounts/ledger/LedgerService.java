@@ -21,11 +21,14 @@ public class LedgerService {
     private final AccountRepository accounts;
     private final AccountService accountService;
     private final LedgerRepository ledger;
+    private final AccountEvents events;
 
-    public LedgerService(AccountRepository accounts, AccountService accountService, LedgerRepository ledger) {
+    LedgerService(AccountRepository accounts, AccountService accountService, LedgerRepository ledger,
+            AccountEvents events) {
         this.accounts = accounts;
         this.accountService = accountService;
         this.ledger = ledger;
+        this.events = events;
     }
 
     @Transactional
@@ -68,10 +71,18 @@ public class LedgerService {
         UUID transactionId = Ids.newId();
         Instant createdAt = Timestamps.now();
         ledger.insertTransaction(transactionId, holdId, createdAt, audit);
-        ledger.insertEntry(Ids.newId(), transactionId, debitAccountId, EntryDirection.DEBIT, amount, currency, createdAt);
-        ledger.insertEntry(Ids.newId(), transactionId, creditAccountId, EntryDirection.CREDIT, amount, currency, createdAt);
+        postEntry(transactionId, debitAccountId, creditAccountId, EntryDirection.DEBIT, amount, currency, createdAt);
+        postEntry(transactionId, creditAccountId, debitAccountId, EntryDirection.CREDIT, amount, currency, createdAt);
         return new LedgerTransactionResponse(transactionId, debitAccountId, creditAccountId, amount, currency, holdId,
                 createdAt);
+    }
+
+    private void postEntry(UUID transactionId, UUID accountId, UUID counterpartyAccountId, EntryDirection direction,
+            long amount, String currency, Instant createdAt) {
+        UUID entryId = Ids.newId();
+        ledger.insertEntry(entryId, transactionId, accountId, direction, amount, currency, createdAt);
+        events.entryPosted(new EntryPostedEvent(entryId, accountId, counterpartyAccountId, transactionId, direction,
+                amount, currency, createdAt));
     }
 
     private static void requireDifferent(UUID debitAccountId, UUID creditAccountId) {

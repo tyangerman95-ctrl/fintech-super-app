@@ -117,6 +117,16 @@ services:
       context: .
       args:
         SERVICE: accounts-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports:
       - "8081:8081"
 
@@ -149,6 +159,24 @@ services:
       context: .
       args:
         SERVICE: bank-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      accounts-service:
+        condition: service_started
+      processing-service:
+        condition: service_started
+      jaeger:
+        condition: service_started
+    environment:
+      <<: *service-env
+      ACCOUNTS_SERVICE_URL: http://accounts-service:8081
+      PROCESSING_SERVICE_URL: http://processing-service:8082
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SERVICE_CLIENT_SECRET: ${BANK_CLIENT_SECRET:-bank-service-local-secret}
+      BANK_SIMULATED_TOP_UP_ENABLED: "true"
     ports:
       - "8083:8083"
 
