@@ -10,6 +10,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.fintech.security.test.TestIdentityProvider;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
@@ -35,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -63,6 +65,10 @@ public abstract class ProcessingIntegrationTest {
     protected static final String CURRENCY = "KZT";
     protected static final String TOPIC = "payments.v1";
     protected static final Duration TIMEOUT = Duration.ofSeconds(15);
+    protected static final String TOKEN_PATH = "/realms/fintech/protocol/openid-connect/token";
+    protected static final String ACCOUNTS_TOKEN = "token-for-accounts-service";
+    protected static final String SERVICE_TOKEN = TestIdentityProvider.serviceToken("bank-service",
+            "processing-service");
 
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
@@ -71,16 +77,22 @@ public abstract class ProcessingIntegrationTest {
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.2.2");
 
     protected static final WireMockServer ACCOUNTS = new WireMockServer(wireMockConfig().dynamicPort());
+    protected static final WireMockServer KEYCLOAK = new WireMockServer(wireMockConfig().dynamicPort());
 
     static {
         POSTGRES.start();
         KAFKA.start();
         ACCOUNTS.start();
+        KEYCLOAK.start();
+        stubTokenEndpoint();
     }
 
     @DynamicPropertySource
-    static void accountsServiceUrl(DynamicPropertyRegistry registry) {
+    static void dependencies(DynamicPropertyRegistry registry) {
         registry.add("accounts-service.url", ACCOUNTS::baseUrl);
+        registry.add("spring.security.oauth2.client.provider.keycloak.token-uri",
+                () -> KEYCLOAK.baseUrl() + TOKEN_PATH);
+        TestIdentityProvider.register(registry);
     }
 
     @LocalServerPort
@@ -109,6 +121,7 @@ public abstract class ProcessingIntegrationTest {
         RestClient.RequestBodySpec request = client().post()
                 .uri(path)
                 .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + SERVICE_TOKEN)
                 .header("X-Actor-Id", "test");
         if (idempotencyKey != null) {
             request.header("Idempotency-Key", idempotencyKey);
@@ -118,7 +131,9 @@ public abstract class ProcessingIntegrationTest {
     }
 
     protected ApiResponse getJson(String path) {
-        return toApiResponse(client().get().uri(path).retrieve().onStatus(status -> true, (req, res) -> {
+        return toApiResponse(client().get().uri(path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + SERVICE_TOKEN)
+                .retrieve().onStatus(status -> true, (req, res) -> {
         }).toEntity(String.class));
     }
 
@@ -181,6 +196,15 @@ public abstract class ProcessingIntegrationTest {
     protected static MappingBuilder ledgerTransactionRequest(UUID debitAccountId) {
         return post(urlEqualTo("/v1/ledger-transactions"))
                 .withRequestBody(matchingJsonPath("$.debitAccountId", equalTo(debitAccountId.toString())));
+    }
+
+    protected static void stubTokenEndpoint() {
+        KEYCLOAK.resetAll();
+        KEYCLOAK.stubFor(post(urlEqualTo(TOKEN_PATH)).willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"access_token\":\"" + ACCOUNTS_TOKEN
+                        + "\",\"token_type\":\"Bearer\",\"expires_in\":300}")));
     }
 
     protected void stubCreateHold(UUID accountId, UUID holdId) {

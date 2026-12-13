@@ -2,11 +2,18 @@ spring:
   application:
     name: bank-service
   config:
-    import: classpath:observability.yml
+    import:
+      - classpath:observability.yml
+      - classpath:security.yml
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/bank
     username: ${DB_USER:bank}
     password: ${DB_PASSWORD:bank}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: bank-service
 
 server:
   port: 8083

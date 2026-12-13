@@ -13,6 +13,9 @@ x-service: &service
     DB_HOST: postgres
     DB_PORT: 5432
     TRACING_ENDPOINT: http://jaeger:4318/v1/traces
+    KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/fintech
+    KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/fintech/protocol/openid-connect/certs
+    KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/fintech/protocol/openid-connect/token
     LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
 
 services:
@@ -64,13 +67,22 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8080"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   jaeger:
     image: jaegertracing/jaeger:2.23.0
@@ -88,11 +100,14 @@ services:
     depends_on:
       bank-service:
         condition: service_started
+      redis:
+        condition: service_started
       jaeger:
         condition: service_started
     environment:
       <<: *service-env
       BANK_SERVICE_URL: http://bank-service:8083
+      REDIS_HOST: redis
     ports:
       - "8080:8080"
 
@@ -124,6 +139,7 @@ services:
       <<: *service-env
       ACCOUNTS_SERVICE_URL: http://accounts-service:8081
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SERVICE_CLIENT_SECRET: ${PROCESSING_CLIENT_SECRET:-processing-service-local-secret}
     ports:
       - "8082:8082"
 

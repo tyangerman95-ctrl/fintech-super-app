@@ -2,6 +2,7 @@ package com.fintech.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fintech.security.test.TestIdentityProvider;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,9 +14,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
@@ -27,12 +31,19 @@ import tools.jackson.databind.json.JsonMapper;
 public abstract class AccountsIntegrationTest {
 
     protected static final String CURRENCY = "KZT";
+    protected static final String SERVICE_TOKEN = TestIdentityProvider.serviceToken("processing-service",
+            "accounts-service");
 
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
     static {
         POSTGRES.start();
+    }
+
+    @DynamicPropertySource
+    static void identityProvider(DynamicPropertyRegistry registry) {
+        TestIdentityProvider.register(registry);
     }
 
     @LocalServerPort
@@ -52,6 +63,7 @@ public abstract class AccountsIntegrationTest {
         RestClient.RequestBodySpec request = client().post()
                 .uri(path)
                 .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + SERVICE_TOKEN)
                 .header("X-Actor-Id", "test");
         if (idempotencyKey != null) {
             request.header("Idempotency-Key", idempotencyKey);
@@ -61,7 +73,9 @@ public abstract class AccountsIntegrationTest {
     }
 
     protected ApiResponse get(String path) {
-        return toApiResponse(client().get().uri(path).retrieve().onStatus(status -> true, (req, res) -> {
+        return toApiResponse(client().get().uri(path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + SERVICE_TOKEN)
+                .retrieve().onStatus(status -> true, (req, res) -> {
         }).toEntity(String.class));
     }
 

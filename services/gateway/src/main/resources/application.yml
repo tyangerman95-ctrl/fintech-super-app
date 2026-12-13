@@ -3,17 +3,36 @@ spring:
     name: gateway
   config:
     import: classpath:observability.yml
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/fintech}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/fintech/protocol/openid-connect/certs}
+          audiences: fintech-api
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   cloud:
     gateway:
       server:
         webflux:
+          default-filters:
+            - RemoveRequestHeader=X-Actor-Id
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userKeyResolver}"
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:10}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:20}
+                redis-rate-limiter.requestedTokens: 1
           routes:
             - id: bank
               uri: ${BANK_SERVICE_URL:http://localhost:8083}
               predicates:
                 - Path=/api/bank/**
               filters:
-                - StripPrefix=1
+                - StripPrefix=2
 
 server:
   port: 8080

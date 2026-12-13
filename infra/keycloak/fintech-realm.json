@@ -1,0 +1,90 @@
+{
+  "realm": "fintech",
+  "displayName": "FinTech",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "clients": [
+    {
+      "clientId": "fintech-app",
+      "name": "FinTech app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [{"name":"audience-fintech-api","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"fintech-api","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-bank-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"bank-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
+    },
+    {
+      "clientId": "fintech-dev",
+      "name": "Local scripts and load tests",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [{"name":"audience-fintech-api","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"fintech-api","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-bank-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"bank-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
+    },
+    {
+      "clientId": "processing-service",
+      "name": "processing-service",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "processing-service-local-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [{"name":"audience-accounts-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"accounts-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
+    },
+    {
+      "clientId": "bank-service",
+      "name": "bank-service",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "bank-service-local-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [{"name":"audience-accounts-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"accounts-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-processing-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"processing-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@fintech.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Local",
+      "credentials": [{"type": "password", "value": "alice-local-password", "temporary": false}]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@fintech.test",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Local",
+      "credentials": [{"type": "password", "value": "bob-local-password", "temporary": false}]
+    }
+  ]
+}

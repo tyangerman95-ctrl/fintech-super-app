@@ -23,6 +23,8 @@
         <module>libs/scheduling</module>
         <module>libs/idempotency</module>
         <module>libs/outbox</module>
+        <module>libs/security</module>
+        <module>libs/security-test</module>
         <module>services/gateway</module>
         <module>services/accounts-service</module>
         <module>services/processing-service</module>
@@ -66,6 +68,16 @@
             <dependency>
                 <groupId>com.fintech</groupId>
                 <artifactId>outbox</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fintech</groupId>
+                <artifactId>security</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fintech</groupId>
+                <artifactId>security-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-@FeignClient(name = "accounts", url = "${accounts-service.url}")
+@FeignClient(name = "accounts", url = "${accounts-service.url}",
+        configuration = AccountsClientConfiguration.class)
 interface AccountsApi {
 
     String IDEMPOTENCY_KEY = "Idempotency-Key";

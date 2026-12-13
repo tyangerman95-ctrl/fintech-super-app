@@ -5,10 +5,26 @@ spring:
     import:
       - classpath:observability.yml
       - classpath:outbox.yml
+      - classpath:security.yml
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/processing
     username: ${DB_USER:processing}
     password: ${DB_PASSWORD:processing}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: processing-service
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: ${SERVICE_CLIENT_ID:processing-service}
+            client-secret: ${SERVICE_CLIENT_SECRET:processing-service-local-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/fintech/protocol/openid-connect/token}
   mvc:
     problemdetails:
       enabled: true

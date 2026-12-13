@@ -8,7 +8,9 @@ import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryRegistry;
 import java.util.UUID;
 import java.util.function.Supplier;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -70,6 +72,8 @@ public class AccountsClient {
             return request.get();
         } catch (FeignException e) {
             throw classify(e);
+        } catch (OAuth2AuthorizationException | RestClientException e) {
+            throw new AccountsUnavailableException("Could not get a service token: " + e.getMessage(), e);
         }
     }
 
