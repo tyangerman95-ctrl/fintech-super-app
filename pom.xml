@@ -22,6 +22,7 @@
         <module>libs/observability</module>
         <module>libs/scheduling</module>
         <module>libs/idempotency</module>
+        <module>libs/outbox</module>
         <module>services/gateway</module>
         <module>services/accounts-service</module>
         <module>services/processing-service</module>
@@ -35,6 +36,7 @@
         <shedlock.version>7.12.0</shedlock.version>
         <uuid-creator.version>6.1.1</uuid-creator.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <wiremock.version>3.13.2</wiremock.version>
     </properties>
 
     <dependencyManagement>
@@ -62,6 +64,11 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>com.fintech</groupId>
+                <artifactId>outbox</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>net.javacrumbs.shedlock</groupId>
                 <artifactId>shedlock-spring</artifactId>
                 <version>${shedlock.version}</version>
@@ -80,6 +87,11 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
                 <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.wiremock</groupId>
+                <artifactId>wiremock-standalone</artifactId>
+                <version>${wiremock.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -2,11 +2,62 @@ spring:
   application:
     name: processing-service
   config:
-    import: classpath:observability.yml
+    import:
+      - classpath:observability.yml
+      - classpath:outbox.yml
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/processing
     username: ${DB_USER:processing}
     password: ${DB_PASSWORD:processing}
+  mvc:
+    problemdetails:
+      enabled: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          accounts:
+            connect-timeout: 1000
+            read-timeout: 3000
 
 server:
   port: 8082
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+
+accounts-service:
+  url: ${ACCOUNTS_SERVICE_URL:http://localhost:8081}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      accounts:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - com.fintech.processing.accounts.AccountsUnavailableException
+  retry:
+    instances:
+      accounts:
+        max-attempts: 3
+        wait-duration: 100ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - com.fintech.processing.accounts.AccountsUnavailableException
+
+processing:
+  saga:
+    retry-interval: PT1S
+    lease: PT1M
+    backoff-base: PT1S
+    backoff-max: PT1M
+    batch-size: 100
