@@ -1,4 +1,4 @@
-package com.fintech.bank.statement;
+package com.fintech.notification.common;
 
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,8 +13,8 @@ class KafkaConsumerConfiguration {
 
     @Bean
     DefaultErrorHandler kafkaErrorHandler(
-            @Value("${bank.statement.retry-initial-interval:PT0.5S}") Duration initialInterval,
-            @Value("${bank.statement.retry-max-interval:PT30S}") Duration maxInterval) {
+            @Value("${notification.events.retry-initial-interval:PT0.5S}") Duration initialInterval,
+            @Value("${notification.events.retry-max-interval:PT30S}") Duration maxInterval) {
         ExponentialBackOff backOff = new ExponentialBackOff(initialInterval.toMillis(), 2);
         backOff.setMaxInterval(maxInterval.toMillis());
         DefaultErrorHandler handler = new DefaultErrorHandler(backOff);

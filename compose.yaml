@@ -100,6 +100,8 @@ services:
     depends_on:
       bank-service:
         condition: service_started
+      notification-service:
+        condition: service_started
       redis:
         condition: service_started
       jaeger:
@@ -107,6 +109,7 @@ services:
     environment:
       <<: *service-env
       BANK_SERVICE_URL: http://bank-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
       REDIS_HOST: redis
     ports:
       - "8080:8080"
@@ -168,6 +171,8 @@ services:
         condition: service_started
       processing-service:
         condition: service_started
+      notification-service:
+        condition: service_started
       jaeger:
         condition: service_started
     environment:
@@ -186,6 +191,16 @@ services:
       context: .
       args:
         SERVICE: notification-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports:
       - "8084:8084"
 

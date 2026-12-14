@@ -26,10 +26,10 @@
         <module>libs/security</module>
         <module>libs/security-test</module>
         <module>services/gateway</module>
+        <module>services/notification-service</module>
         <module>services/bank-service</module>
         <module>services/accounts-service</module>
         <module>services/processing-service</module>
-        <module>services/notification-service</module>
     </modules>
 
     <properties>

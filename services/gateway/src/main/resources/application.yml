@@ -34,6 +34,12 @@ spring:
                 - Path=/api/bank/**
               filters:
                 - StripPrefix=2
+            - id: notifications
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/notifications/**
+              filters:
+                - StripPrefix=2
 
 server:
   port: 8080

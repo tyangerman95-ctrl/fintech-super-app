@@ -1,0 +1,336 @@
+{
+  "consumer": {
+    "name": "notification-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.fintech.notification.BankContractTest.acceptsTransferFailed(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "01a27310-7f19-778c-9c41-0d301d5087bf",
+          "occurredAt": "2026-12-14T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "bank-transfer-01a27310-7f19-778c-9c41-0d301d5087bf-bank.transfer.failed",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 1250000
+              }
+            },
+            "params": {
+              "recipientName": "Bob B."
+            },
+            "template": "bank.transfer.failed",
+            "userId": "contract-user-bank.transfer.failed"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a transfer failed notification request",
+      "key": "3422c36e",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.recipientName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a transfer between two bank clients failed"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.BankContractTest.acceptsTransferReceived(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "01a27310-7f19-778c-9c41-0d301d5087bf",
+          "occurredAt": "2026-12-14T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "bank-transfer-01a27310-7f19-778c-9c41-0d301d5087bf-bank.transfer.received",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 1250000
+              }
+            },
+            "params": {
+              "senderName": "Alice S."
+            },
+            "template": "bank.transfer.received",
+            "userId": "contract-user-bank.transfer.received"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a transfer received notification request",
+      "key": "e46b256a",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.senderName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a transfer between two bank clients was captured"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.BankContractTest.acceptsTransferSent(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "01a27310-7f19-778c-9c41-0d301d5087bf",
+          "occurredAt": "2026-12-14T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "bank-transfer-01a27310-7f19-778c-9c41-0d301d5087bf-bank.transfer.sent",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 1250000
+              }
+            },
+            "params": {
+              "recipientName": "Bob B."
+            },
+            "template": "bank.transfer.sent",
+            "userId": "contract-user-bank.transfer.sent"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a transfer sent notification request",
+      "key": "85b19b09",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.recipientName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a transfer between two bank clients was captured"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "bank-service"
+  }
+}

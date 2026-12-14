@@ -62,6 +62,13 @@ public class BankAccountRepository {
                 .optional();
     }
 
+    public boolean exists(UUID id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM bank_accounts WHERE id = :id)")
+                .param("id", id)
+                .query(Boolean.class)
+                .single();
+    }
+
     public Optional<BankAccount> findPrimary(UUID clientId, String currency) {
         return jdbc.sql("""
                         SELECT id, client_id, currency, opened_at

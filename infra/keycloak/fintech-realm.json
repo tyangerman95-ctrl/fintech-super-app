@@ -27,7 +27,7 @@
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "+"
       },
-      "protocolMappers": [{"name":"audience-fintech-api","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"fintech-api","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-bank-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"bank-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
+      "protocolMappers": [{"name":"audience-fintech-api","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"fintech-api","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-bank-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"bank-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-notification-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"notification-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
     },
     {
       "clientId": "fintech-dev",
@@ -38,7 +38,7 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
-      "protocolMappers": [{"name":"audience-fintech-api","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"fintech-api","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-bank-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"bank-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
+      "protocolMappers": [{"name":"audience-fintech-api","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"fintech-api","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-bank-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"bank-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}, {"name":"audience-notification-service","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"notification-service","access.token.claim":"true","id.token.claim":"false","introspection.token.claim":"true"}}]
     },
     {
       "clientId": "processing-service",

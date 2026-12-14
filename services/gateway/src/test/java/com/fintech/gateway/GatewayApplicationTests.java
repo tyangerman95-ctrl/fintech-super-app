@@ -38,16 +38,19 @@ class GatewayApplicationTests {
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.6-alpine").withExposedPorts(6379);
 
     static final WireMockServer BANK = new WireMockServer(wireMockConfig().dynamicPort());
+    static final WireMockServer NOTIFICATIONS = new WireMockServer(wireMockConfig().dynamicPort());
 
     static {
         REDIS.start();
         BANK.start();
+        NOTIFICATIONS.start();
     }
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         TestIdentityProvider.register(registry);
         registry.add("BANK_SERVICE_URL", BANK::baseUrl);
+        registry.add("NOTIFICATION_SERVICE_URL", NOTIFICATIONS::baseUrl);
     }
 
     @LocalServerPort
@@ -56,6 +59,11 @@ class GatewayApplicationTests {
     @BeforeEach
     void stubBankService() {
         BANK.resetAll();
+        NOTIFICATIONS.resetAll();
+        NOTIFICATIONS.stubFor(get(urlEqualTo("/v1/notifications")).willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"notifications\":[]}")));
         BANK.stubFor(get(urlEqualTo("/v1/me")).willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
@@ -104,6 +112,25 @@ class GatewayApplicationTests {
     }
 
     @Test
+    void routesOnlyTokensMeantForTheTargetService() {
+        String user = UUID.randomUUID().toString();
+        String bankOnly = TestIdentityProvider.userToken(user, "fintech-api", "bank-service");
+        String notificationsOnly = TestIdentityProvider.userToken(user, "fintech-api", "notification-service");
+        String gatewayOnly = TestIdentityProvider.userToken(user, "fintech-api");
+
+        assertThat(status("/api/notifications/v1/notifications", bankOnly)).isEqualTo(403);
+        assertThat(status("/api/notifications/v1/notifications", gatewayOnly)).isEqualTo(403);
+        assertThat(status("/api/bank/v1/me", notificationsOnly)).isEqualTo(403);
+        assertThat(status("/api/unknown/v1/anything", bankOnly)).isEqualTo(403);
+        NOTIFICATIONS.verify(0, getRequestedFor(urlEqualTo("/v1/notifications")));
+        BANK.verify(0, getRequestedFor(urlEqualTo("/v1/me")));
+
+        assertThat(status("/api/notifications/v1/notifications", notificationsOnly)).isEqualTo(200);
+        NOTIFICATIONS.verify(1, getRequestedFor(urlEqualTo("/v1/notifications"))
+                .withHeader(HttpHeaders.AUTHORIZATION, equalTo("Bearer " + notificationsOnly)));
+    }
+
+    @Test
     void apiDocsArePublicAndKnowTheirPrefix() {
         BANK.stubFor(get(urlEqualTo("/v3/api-docs")).willReturn(aResponse()
                 .withStatus(200)
@@ -118,8 +145,8 @@ class GatewayApplicationTests {
 
     @Test
     void limitsRequestsPerUser() {
-        String busyUser = TestIdentityProvider.userToken(UUID.randomUUID().toString(), "fintech-api");
-        String otherUser = TestIdentityProvider.userToken(UUID.randomUUID().toString(), "fintech-api");
+        String busyUser = TestIdentityProvider.userToken(UUID.randomUUID().toString(), "fintech-api", "bank-service");
+        String otherUser = TestIdentityProvider.userToken(UUID.randomUUID().toString(), "fintech-api", "bank-service");
 
         List<Integer> statuses = new ArrayList<>();
         for (int request = 0; request < 10; request++) {

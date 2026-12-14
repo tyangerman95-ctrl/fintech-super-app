@@ -5,6 +5,7 @@ spring:
     import:
       - classpath:observability.yml
       - classpath:security.yml
+      - classpath:outbox.yml
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/bank
     username: ${DB_USER:bank}
@@ -112,5 +113,16 @@ bank:
     enabled: ${BANK_SIMULATED_TOP_UP_ENABLED:false}
   statement:
     consumer-group: bank-service-statement
+  payment-events:
+    consumer-group: bank-service-payment-events
+    inbox:
+      interval: PT1S
+      batch-size: 100
+      lease: PT1M
+      max-attempts: 12
+      initial-backoff: PT1S
+      max-backoff: PT15M
+      retention: P7D
+  events:
     retry-initial-interval: PT0.5S
     retry-max-interval: PT30S

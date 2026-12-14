@@ -49,6 +49,18 @@ class TransferRepository {
                 .update();
     }
 
+    Optional<Transfer> findByPaymentId(UUID paymentId) {
+        return jdbc.sql("""
+                        SELECT id, client_id, from_account_id, to_account_id, recipient_client_id, amount, currency,
+                               payment_id, created_at
+                        FROM transfers
+                        WHERE payment_id = :paymentId
+                        """)
+                .param("paymentId", paymentId)
+                .query(TRANSFER)
+                .optional();
+    }
+
     Optional<Transfer> findOwned(UUID clientId, UUID id) {
         return jdbc.sql("""
                         SELECT id, client_id, from_account_id, to_account_id, recipient_client_id, amount, currency,

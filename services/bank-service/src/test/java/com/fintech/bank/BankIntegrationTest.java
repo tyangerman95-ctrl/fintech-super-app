@@ -16,6 +16,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -50,8 +51,12 @@ import tools.jackson.databind.json.JsonMapper;
         properties = {
                 "management.tracing.export.enabled=false",
                 "bank.simulated-top-up.enabled=true",
-                "bank.statement.retry-initial-interval=PT0.1S",
-                "bank.statement.retry-max-interval=PT0.5S",
+                "bank.events.retry-initial-interval=PT0.1S",
+                "bank.events.retry-max-interval=PT0.5S",
+                "bank.payment-events.inbox.interval=PT0.1S",
+                "bank.payment-events.inbox.initial-backoff=PT0.1S",
+                "bank.payment-events.inbox.max-backoff=PT0.2S",
+                "bank.payment-events.inbox.max-attempts=5",
                 "spring.cloud.openfeign.client.config.accounts.read-timeout=500",
                 "spring.cloud.openfeign.client.config.processing.read-timeout=500",
                 "resilience4j.retry.configs.default.wait-duration=10ms"
@@ -60,6 +65,8 @@ public abstract class BankIntegrationTest {
 
     protected static final String CURRENCY = "KZT";
     protected static final String ACCOUNTS_TOPIC = "accounts.v1";
+    protected static final String PAYMENTS_TOPIC = "payments.v1";
+    protected static final String NOTIFICATIONS_TOPIC = "notification.requested.v1";
     protected static final String TOKEN_PATH = "/realms/fintech/protocol/openid-connect/token";
     protected static final String SERVICE_TOKEN = "token-for-platforms";
 
@@ -82,7 +89,7 @@ public abstract class BankIntegrationTest {
         KEYCLOAK.stubFor(post(urlEqualTo(TOKEN_PATH)).willReturn(json(200, """
                 {"access_token":"%s","token_type":"Bearer","expires_in":300}
                 """.formatted(SERVICE_TOKEN))));
-        createAccountsTopic();
+        createTopics();
     }
 
     @DynamicPropertySource
@@ -134,7 +141,10 @@ public abstract class BankIntegrationTest {
     }
 
     protected UUID openAccount(User user) {
-        UUID accountId = UUID.randomUUID();
+        return openAccount(user, UUID.randomUUID());
+    }
+
+    protected UUID openAccount(User user, UUID accountId) {
         String key = UUID.randomUUID().toString();
         stubOpenAccount("bank-open-account-" + IdempotencyKeys.scoped(user.id(), key), accountId, "CUSTOMER");
         ApiResponse response = postJson(user, "/v1/accounts", Map.of("currency", CURRENCY), key);
@@ -197,22 +207,78 @@ public abstract class BankIntegrationTest {
     }
 
     protected String envelope(String type, Map<String, Object> payload) {
+        return envelope(type, payload, Instant.now());
+    }
+
+    protected String envelope(String type, Map<String, Object> payload, Instant occurredAt) {
         return json.writeValueAsString(Map.of(
                 "eventId", UUID.randomUUID().toString(),
                 "type", type,
                 "version", 1,
-                "occurredAt", Instant.now().toString(),
+                "occurredAt", occurredAt.toString(),
                 "payload", payload));
     }
 
     protected void publish(String key, String message) {
+        publish(ACCOUNTS_TOPIC, key, message);
+    }
+
+    protected void publish(String topic, String key, String message) {
         Properties properties = new Properties();
         properties.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
         try (KafkaProducer<String, String> producer =
                      new KafkaProducer<>(properties, new StringSerializer(), new StringSerializer())) {
-            producer.send(new ProducerRecord<>(ACCOUNTS_TOPIC, key, message));
+            producer.send(new ProducerRecord<>(topic, key, message));
             producer.flush();
         }
+    }
+
+    protected UUID transfer(User sender, UUID fromAccountId, User recipient, long amount, String status) {
+        UUID paymentId = UUID.randomUUID();
+        stubPayment(fromAccountId, paymentId, status, "FAILED".equals(status) ? "Insufficient funds" : null);
+        ApiResponse response = postJson(sender, "/v1/transfers",
+                Map.of("fromAccountId", fromAccountId, "phone", recipient.phone(), "amount", amount));
+        assertThat(response.status()).isEqualTo(201);
+        return paymentId;
+    }
+
+    protected void publishPaymentEvent(String type, UUID paymentId, UUID payerAccountId, UUID payeeAccountId,
+            long amount, Instant occurredAt) {
+        publishPaymentEvent(UUID.randomUUID(), type, paymentId, payerAccountId, payeeAccountId, amount, occurredAt);
+    }
+
+    protected void publishPaymentEvent(UUID eventId, String type, UUID paymentId, UUID payerAccountId,
+            UUID payeeAccountId, long amount, Instant occurredAt) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("paymentId", paymentId.toString());
+        payload.put("payerAccountId", payerAccountId.toString());
+        payload.put("payeeAccountId", payeeAccountId.toString());
+        payload.put("amount", amount);
+        payload.put("currency", CURRENCY);
+        payload.put("status", "PaymentCaptured".equals(type) ? "CAPTURED" : "FAILED");
+        payload.put("ledgerTransactionId", null);
+        payload.put("failureReason", null);
+        publish(PAYMENTS_TOPIC, payerAccountId.toString(), json.writeValueAsString(Map.of(
+                "eventId", eventId.toString(),
+                "type", type,
+                "version", 1,
+                "occurredAt", occurredAt.toString(),
+                "payload", payload)));
+    }
+
+    protected List<JsonNode> notificationRequests(String userId) {
+        return jdbc.sql("""
+                        SELECT message FROM outbox
+                        WHERE topic = :topic AND event_key = :userId
+                        ORDER BY position
+                        """)
+                .param("topic", NOTIFICATIONS_TOPIC)
+                .param("userId", userId)
+                .query(String.class)
+                .list()
+                .stream()
+                .map(json::readTree)
+                .toList();
     }
 
     protected ApiResponse postJson(User user, String path, Object body) {
@@ -266,10 +332,11 @@ public abstract class BankIntegrationTest {
                 body == null || body.isBlank() ? null : json.readTree(body));
     }
 
-    private static void createAccountsTopic() {
+    private static void createTopics() {
         try (AdminClient admin = AdminClient.create(Map.of(
                 AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers()))) {
-            admin.createTopics(List.of(new NewTopic(ACCOUNTS_TOPIC, 1, (short) 1))).all().get();
+            admin.createTopics(List.of(new NewTopic(ACCOUNTS_TOPIC, 1, (short) 1), new NewTopic(PAYMENTS_TOPIC, 1, (short) 1),
+                    new NewTopic(NOTIFICATIONS_TOPIC, 1, (short) 1))).all().get();
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

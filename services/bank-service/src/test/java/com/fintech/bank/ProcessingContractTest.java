@@ -4,14 +4,20 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import au.com.dius.pact.consumer.MessagePactBuilder;
 import au.com.dius.pact.consumer.dsl.PactDslJsonBody;
 import au.com.dius.pact.consumer.dsl.PactDslWithProvider;
 import au.com.dius.pact.consumer.junit5.PactConsumerTestExt;
 import au.com.dius.pact.consumer.junit5.PactTestFor;
+import au.com.dius.pact.consumer.junit5.ProviderType;
 import au.com.dius.pact.core.model.PactSpecVersion;
+import au.com.dius.pact.core.model.V4Interaction;
 import au.com.dius.pact.core.model.V4Pact;
 import au.com.dius.pact.core.model.annotations.Pact;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -140,5 +146,79 @@ class ProcessingContractTest extends BankIntegrationTest {
     }
 
     private record Parties(User sender, User recipient, UUID fromAccount) {
+    }
+
+
+    private static final String CAPTURED_PAYMENT = "01a27a10-0000-7000-8000-000000000001";
+    private static final String CAPTURED_PAYER = "01a27a10-0000-7000-8000-000000000002";
+    private static final String FAILED_PAYMENT = "01a27a10-0000-7000-8000-000000000003";
+    private static final String FAILED_PAYER = "01a27a10-0000-7000-8000-000000000004";
+    private static final String CAPTURED_EVENT = "01a27a10-0000-7000-8000-000000000005";
+    private static final String FAILED_EVENT = "01a27a10-0000-7000-8000-000000000006";
+
+    @Pact(consumer = "bank-service")
+    V4Pact paymentCaptured(MessagePactBuilder builder) {
+        return builder.given("a payment was captured")
+                .expectsToReceive("a payment captured event")
+                .withContent(event("PaymentCaptured", CAPTURED_EVENT, CAPTURED_PAYMENT, CAPTURED_PAYER))
+                .toPact(V4Pact.class);
+    }
+
+    @Pact(consumer = "bank-service")
+    V4Pact paymentFailed(MessagePactBuilder builder) {
+        return builder.given("a payment failed")
+                .expectsToReceive("a payment failed event")
+                .withContent(event("PaymentFailed", FAILED_EVENT, FAILED_PAYMENT, FAILED_PAYER))
+                .toPact(V4Pact.class);
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "paymentCaptured", providerType = ProviderType.ASYNCH)
+    void notifiesBothClientsOfACapturedPayment(List<V4Interaction.AsynchronousMessage> messages) {
+        User sender = transferWith(CAPTURED_PAYMENT, CAPTURED_PAYER, "CAPTURED");
+
+        publish(PAYMENTS_TOPIC, CAPTURED_PAYER, messages.getFirst().contentsAsString());
+
+        await().atMost(Duration.ofSeconds(15)).until(() -> !notificationRequests(sender.id()).isEmpty());
+        assertThat(notificationRequests(sender.id()).getFirst().get("payload").get("template").asString())
+                .isEqualTo("bank.transfer.sent");
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "paymentFailed", providerType = ProviderType.ASYNCH)
+    void notifiesTheSenderOfAFailedPayment(List<V4Interaction.AsynchronousMessage> messages) {
+        User sender = transferWith(FAILED_PAYMENT, FAILED_PAYER, "FAILED");
+
+        publish(PAYMENTS_TOPIC, FAILED_PAYER, messages.getFirst().contentsAsString());
+
+        await().atMost(Duration.ofSeconds(15)).until(() -> !notificationRequests(sender.id()).isEmpty());
+        assertThat(notificationRequests(sender.id()).getFirst().get("payload").get("template").asString())
+                .isEqualTo("bank.transfer.failed");
+    }
+
+    private User transferWith(String paymentId, String payerAccountId, String status) {
+        User sender = onboarded("Alice", "Smith");
+        User recipient = onboarded("Bob", "Brown");
+        UUID payer = openAccount(sender, UUID.fromString(payerAccountId));
+        openAccount(recipient);
+        stubPayment(payer, UUID.fromString(paymentId), status, "FAILED".equals(status) ? "Insufficient funds" : null);
+        assertThat(postJson(sender, "/v1/transfers",
+                Map.of("fromAccountId", payer, "phone", recipient.phone(), "amount", 1_000)).status())
+                .isEqualTo(201);
+        return sender;
+    }
+
+    private static PactDslJsonBody event(String type, String eventId, String paymentId, String payerAccountId) {
+        PactDslJsonBody envelope = new PactDslJsonBody()
+                .uuid("eventId", UUID.fromString(eventId))
+                .stringValue("type", type)
+                .numberValue("version", 1)
+                .stringMatcher("occurredAt", "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z",
+                        "2026-12-14T10:15:30.123456Z");
+        envelope.object("payload")
+                .uuid("paymentId", UUID.fromString(paymentId))
+                .uuid("payerAccountId", UUID.fromString(payerAccountId))
+                .closeObject();
+        return envelope;
     }
 }

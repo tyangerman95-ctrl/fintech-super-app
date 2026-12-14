@@ -4,14 +4,20 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import au.com.dius.pact.consumer.MessagePactBuilder;
 import au.com.dius.pact.consumer.dsl.PactDslJsonBody;
 import au.com.dius.pact.consumer.dsl.PactDslWithProvider;
 import au.com.dius.pact.consumer.junit5.PactConsumerTestExt;
 import au.com.dius.pact.consumer.junit5.PactTestFor;
+import au.com.dius.pact.consumer.junit5.ProviderType;
 import au.com.dius.pact.core.model.PactSpecVersion;
+import au.com.dius.pact.core.model.V4Interaction;
 import au.com.dius.pact.core.model.V4Pact;
 import au.com.dius.pact.core.model.annotations.Pact;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -124,5 +130,50 @@ class AccountsContractTest extends BankIntegrationTest {
                 .stringMatcher("currency", "[A-Z]{3}", CURRENCY)
                 .integerType("balance", balance)
                 .integerType("availableBalance", balance);
+    }
+
+
+    private static final String ENTRY = "01a27a20-0000-7000-8000-000000000001";
+    private static final String ACCOUNT = "01a27a20-0000-7000-8000-000000000002";
+
+    @Pact(consumer = "bank-service")
+    V4Pact entryPosted(MessagePactBuilder builder) {
+        PactDslJsonBody envelope = new PactDslJsonBody()
+                .uuid("eventId")
+                .stringValue("type", "EntryPosted")
+                .numberValue("version", 1)
+                .stringMatcher("occurredAt", "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z",
+                        "2026-12-14T10:15:30.123456Z");
+        envelope.object("payload")
+                .uuid("entryId", UUID.fromString(ENTRY))
+                .uuid("accountId", UUID.fromString(ACCOUNT))
+                .uuid("counterpartyAccountId")
+                .uuid("ledgerTransactionId")
+                .stringMatcher("direction", "DEBIT|CREDIT", "CREDIT")
+                .integerType("amount", 1_250_000L)
+                .stringMatcher("currency", "[A-Z]{3}", "KZT")
+                .stringMatcher("postedAt", "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z",
+                        "2026-12-14T10:15:30.123456Z")
+                .closeObject();
+        return builder.given("a ledger transaction was posted")
+                .expectsToReceive("an entry posted event")
+                .withContent(envelope)
+                .toPact(V4Pact.class);
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "entryPosted", providerType = ProviderType.ASYNCH)
+    void addsTheEntryToTheStatement(List<V4Interaction.AsynchronousMessage> messages) {
+        User owner = onboarded("Alice", "Smith");
+        openAccount(owner, UUID.fromString(ACCOUNT));
+
+        publish(ACCOUNTS_TOPIC, ACCOUNT, messages.getFirst().contentsAsString());
+
+        await().atMost(Duration.ofSeconds(15)).until(() -> jdbc.sql(
+                        "SELECT count(*) FROM statement_lines WHERE entry_id = :entryId")
+                .param("entryId", UUID.fromString(ENTRY))
+                .query(Integer.class)
+                .single() == 1);
+        assertThat(getJson(owner, "/v1/accounts/" + ACCOUNT + "/statement").body().get("lines")).hasSize(1);
     }
 }
