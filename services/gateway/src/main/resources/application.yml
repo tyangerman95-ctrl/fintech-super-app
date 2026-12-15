@@ -40,6 +40,12 @@ spring:
                 - Path=/api/notifications/**
               filters:
                 - StripPrefix=2
+            - id: marketplace
+              uri: ${MARKETPLACE_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/marketplace/**
+              filters:
+                - StripPrefix=2
 
 server:
   port: 8080

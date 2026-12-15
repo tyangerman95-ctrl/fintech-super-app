@@ -160,6 +160,8 @@ services:
         condition: service_started
       notification-service:
         condition: service_started
+      marketplace-service:
+        condition: service_started
       redis:
         condition: service_started
       jaeger:
@@ -168,6 +170,7 @@ services:
       <<: *service-env
       BANK_SERVICE_URL: http://bank-service:8083
       NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      MARKETPLACE_SERVICE_URL: http://marketplace-service:8085
       REDIS_HOST: redis
     ports:
       - "8080:8080"
@@ -261,6 +264,47 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports:
       - "8084:8084"
+
+  marketplace-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: marketplace-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      accounts-service:
+        condition: service_started
+      processing-service:
+        condition: service_started
+      acquiring-sim:
+        condition: service_started
+      notification-service:
+        condition: service_started
+      jaeger:
+        condition: service_started
+    environment:
+      <<: *service-env
+      ACCOUNTS_SERVICE_URL: http://accounts-service:8081
+      PROCESSING_SERVICE_URL: http://processing-service:8082
+      ACQUIRING_SIM_URL: http://acquiring-sim:8092
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SERVICE_CLIENT_SECRET: ${MARKETPLACE_CLIENT_SECRET:-marketplace-service-local-secret}
+    ports:
+      - "8085:8085"
+
+  acquiring-sim:
+    <<: *service
+    mem_limit: 400m
+    build:
+      context: .
+      args:
+        SERVICE: acquiring-sim
+    ports:
+      - "8092:8092"
 
 volumes:
   postgres-data:

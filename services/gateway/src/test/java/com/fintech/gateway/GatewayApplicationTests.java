@@ -40,10 +40,13 @@ class GatewayApplicationTests {
     static final WireMockServer BANK = new WireMockServer(wireMockConfig().dynamicPort());
     static final WireMockServer NOTIFICATIONS = new WireMockServer(wireMockConfig().dynamicPort());
 
+    static final WireMockServer MARKETPLACE = new WireMockServer(wireMockConfig().dynamicPort());
+
     static {
         REDIS.start();
         BANK.start();
         NOTIFICATIONS.start();
+        MARKETPLACE.start();
     }
 
     @DynamicPropertySource
@@ -51,6 +54,7 @@ class GatewayApplicationTests {
         TestIdentityProvider.register(registry);
         registry.add("BANK_SERVICE_URL", BANK::baseUrl);
         registry.add("NOTIFICATION_SERVICE_URL", NOTIFICATIONS::baseUrl);
+        registry.add("MARKETPLACE_SERVICE_URL", MARKETPLACE::baseUrl);
     }
 
     @LocalServerPort
@@ -60,6 +64,11 @@ class GatewayApplicationTests {
     void stubBankService() {
         BANK.resetAll();
         NOTIFICATIONS.resetAll();
+        MARKETPLACE.resetAll();
+        MARKETPLACE.stubFor(get(urlEqualTo("/v1/products")).willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"products\":[]}")));
         NOTIFICATIONS.stubFor(get(urlEqualTo("/v1/notifications")).willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
@@ -128,6 +137,21 @@ class GatewayApplicationTests {
         assertThat(status("/api/notifications/v1/notifications", notificationsOnly)).isEqualTo(200);
         NOTIFICATIONS.verify(1, getRequestedFor(urlEqualTo("/v1/notifications"))
                 .withHeader(HttpHeaders.AUTHORIZATION, equalTo("Bearer " + notificationsOnly)));
+    }
+
+    @Test
+    void routesMarketplaceTokensToTheMarketplace() {
+        String user = UUID.randomUUID().toString();
+        String bankOnly = TestIdentityProvider.userToken(user, "fintech-api", "bank-service");
+        String marketplace = TestIdentityProvider.userToken(user, "fintech-api", "marketplace-service");
+
+        assertThat(status("/api/marketplace/v1/products", bankOnly)).isEqualTo(403);
+        assertThat(status("/api/bank/v1/me", marketplace)).isEqualTo(403);
+        MARKETPLACE.verify(0, getRequestedFor(urlEqualTo("/v1/products")));
+
+        assertThat(status("/api/marketplace/v1/products", marketplace)).isEqualTo(200);
+        MARKETPLACE.verify(1, getRequestedFor(urlEqualTo("/v1/products"))
+                .withHeader(HttpHeaders.AUTHORIZATION, equalTo("Bearer " + marketplace)));
     }
 
     @Test

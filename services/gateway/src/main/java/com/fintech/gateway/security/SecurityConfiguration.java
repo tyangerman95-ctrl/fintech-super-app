@@ -24,6 +24,7 @@ class SecurityConfiguration {
                         .permitAll()
                         .pathMatchers("/api/bank/**").access(audience("bank-service"))
                         .pathMatchers("/api/notifications/**").access(audience("notification-service"))
+                        .pathMatchers("/api/marketplace/**").access(audience("marketplace-service"))
                         .anyExchange().denyAll())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())

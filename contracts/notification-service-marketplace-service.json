@@ -1,0 +1,714 @@
+{
+  "consumer": {
+    "name": "notification-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.fintech.notification.MarketplaceContractTest.acceptsOrderFailed(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "07c6dd89-0718-36f3-a3e2-287d10ab5f7c",
+          "occurredAt": "2026-12-15T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "marketplace-order-07c6dd89-0718-36f3-a3e2-287d10ab5f7c-marketplace.order.failed",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 2400000
+              }
+            },
+            "params": {
+              "productTitle": "Green tea",
+              "quantity": "2"
+            },
+            "template": "marketplace.order.failed",
+            "userId": "contract-user-marketplace.order.failed"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order failed notification request",
+      "key": "50ea8de3",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.productTitle": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.params.quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d+"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an order was not paid"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.MarketplaceContractTest.acceptsOrderPaid(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "7d406c25-1ffe-3cf9-aa73-07c276424fe2",
+          "occurredAt": "2026-12-15T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "marketplace-order-7d406c25-1ffe-3cf9-aa73-07c276424fe2-marketplace.order.paid",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 2400000
+              }
+            },
+            "params": {
+              "productTitle": "Green tea",
+              "quantity": "2"
+            },
+            "template": "marketplace.order.paid",
+            "userId": "contract-user-marketplace.order.paid"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order paid notification request",
+      "key": "fcb8a3ad",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.productTitle": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.params.quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d+"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an order was paid"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.MarketplaceContractTest.acceptsOrderReceived(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "8c3cd8b8-6bc1-3532-a3c0-3c2bb3e6dd41",
+          "occurredAt": "2026-12-15T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "marketplace-order-8c3cd8b8-6bc1-3532-a3c0-3c2bb3e6dd41-marketplace.order.received",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 2400000
+              }
+            },
+            "params": {
+              "productTitle": "Green tea",
+              "quantity": "2"
+            },
+            "template": "marketplace.order.received",
+            "userId": "contract-user-marketplace.order.received"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order received notification request",
+      "key": "5a25657a",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.productTitle": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.params.quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d+"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an order was paid"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.MarketplaceContractTest.acceptsPayoutSent(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "12ab3ef7-1fb2-3058-b853-5f001ca1a89b",
+          "occurredAt": "2026-12-15T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "marketplace-order-12ab3ef7-1fb2-3058-b853-5f001ca1a89b-marketplace.payout.sent",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 2400000
+              }
+            },
+            "params": {
+              "productTitle": "Green tea",
+              "quantity": "2"
+            },
+            "template": "marketplace.payout.sent",
+            "userId": "contract-user-marketplace.payout.sent"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a payout sent notification request",
+      "key": "7ebab995",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.productTitle": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.params.quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d+"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an order was received by the buyer"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.MarketplaceContractTest.acceptsOrderCancelled(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "2a88c5e1-be57-3548-8f0b-5d3041c55568",
+          "occurredAt": "2026-12-15T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "marketplace-order-2a88c5e1-be57-3548-8f0b-5d3041c55568-marketplace.order.cancelled",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 2400000
+              }
+            },
+            "params": {
+              "productTitle": "Green tea",
+              "quantity": "2"
+            },
+            "template": "marketplace.order.cancelled",
+            "userId": "contract-user-marketplace.order.cancelled"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order cancelled notification request",
+      "key": "b097991b",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.productTitle": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.params.quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d+"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an order was refunded"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.fintech.notification.MarketplaceContractTest.acceptsOrderRefunded(List)"
+      },
+      "contents": {
+        "content": {
+          "eventId": "33c9f3bf-83b7-362d-a13c-03083d888d45",
+          "occurredAt": "2026-12-15T10:15:30.123456Z",
+          "payload": {
+            "idempotencyKey": "marketplace-order-33c9f3bf-83b7-362d-a13c-03083d888d45-marketplace.order.refunded",
+            "money": {
+              "amount": {
+                "currency": "KZT",
+                "value": 2400000
+              }
+            },
+            "params": {
+              "productTitle": "Green tea",
+              "quantity": "2"
+            },
+            "template": "marketplace.order.refunded",
+            "userId": "contract-user-marketplace.order.refunded"
+          },
+          "type": "NotificationRequested",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order refunded notification request",
+      "key": "15b3a58b",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"
+              }
+            ]
+          },
+          "$.payload.idempotencyKey": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,200}"
+              }
+            ]
+          },
+          "$.payload.money.amount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[A-Z]{3}"
+              }
+            ]
+          },
+          "$.payload.money.amount.value": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.payload.params.productTitle": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.payload.params.quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d+"
+              }
+            ]
+          },
+          "$.payload.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": ".{1,100}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an order was refunded"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "marketplace-service"
+  }
+}

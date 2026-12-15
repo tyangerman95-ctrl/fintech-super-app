@@ -79,6 +79,23 @@ groups:
         annotations:
           summary: "Transfers have been waiting for payment confirmation for 10 minutes"
 
+  - name: orders
+    rules:
+      - alert: OrdersNeedAttention
+        expr: max(marketplace_orders_in_progress{status="needs_attention"}) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Marketplace orders stopped between card, ledger and payout: check and replay (DEVELOPMENT.md, section 20)"
+
+      - alert: OrdersInProgressTooLong
+        expr: max(marketplace_orders_in_progress{status="pending"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Marketplace orders have been waiting for a platform for 10 minutes"
+
   - name: notifications
     rules:
       - alert: DeliveriesUncertain

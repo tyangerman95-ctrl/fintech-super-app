@@ -61,7 +61,13 @@ class ContractVerificationTest extends ProcessingIntegrationTest {
 
     @State("a payment exists")
     Map<String, Object> paymentExists() {
-        return Map.of("paymentId", capturedPayment(UUID.randomUUID(), UUID.randomUUID(), 1_000).toString());
+        return Map.of("paymentId", refundablePayment().toString());
+    }
+
+    @State("a refund exists")
+    Map<String, Object> refundExists() {
+        ApiResponse refund = postJson("/v1/payments/" + refundablePayment() + "/refunds", Map.of("amount", 1_000));
+        return Map.of("refundId", id(refund).toString());
     }
 
     @State("a payment was captured")
@@ -84,6 +90,12 @@ class ContractVerificationTest extends ProcessingIntegrationTest {
     @PactVerifyProvider("a payment failed event")
     String paymentFailedEvent() {
         return event("PaymentFailed");
+    }
+
+    private UUID refundablePayment() {
+        UUID payee = UUID.randomUUID();
+        stubLedgerTransaction(payee, UUID.randomUUID());
+        return capturedPayment(UUID.randomUUID(), payee, 1_000);
     }
 
     private String event(String type) {
