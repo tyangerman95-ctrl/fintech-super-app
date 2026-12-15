@@ -113,6 +113,15 @@ bank:
     enabled: ${BANK_SIMULATED_TOP_UP_ENABLED:false}
   statement:
     consumer-group: bank-service-statement
+  transfers:
+    recovery:
+      interval: PT5S
+      delay: PT1M
+      lease: PT1M
+      batch-size: 50
+      max-attempts: 10
+      initial-backoff: PT30S
+      max-backoff: PT15M
   payment-events:
     consumer-group: bank-service-payment-events
     inbox:

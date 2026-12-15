@@ -57,6 +57,11 @@ import tools.jackson.databind.json.JsonMapper;
                 "bank.payment-events.inbox.initial-backoff=PT0.1S",
                 "bank.payment-events.inbox.max-backoff=PT0.2S",
                 "bank.payment-events.inbox.max-attempts=5",
+                "bank.transfers.recovery.interval=PT0.1S",
+                "bank.transfers.recovery.delay=PT2S",
+                "bank.transfers.recovery.initial-backoff=PT0.1S",
+                "bank.transfers.recovery.max-backoff=PT0.2S",
+                "bank.transfers.recovery.max-attempts=3",
                 "spring.cloud.openfeign.client.config.accounts.read-timeout=500",
                 "spring.cloud.openfeign.client.config.processing.read-timeout=500",
                 "resilience4j.retry.configs.default.wait-duration=10ms"

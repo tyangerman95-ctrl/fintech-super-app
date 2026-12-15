@@ -41,7 +41,7 @@ class TransferController {
         String userId = jwt.getSubject();
         String scopedKey = IdempotencyKeys.scoped(userId, idempotencyKey);
         Client sender = clients.require(userId);
-        return idempotent.execute(scopedKey, request, TransferResponse.class,
+        return idempotent.executeOutsideTransaction(scopedKey, request, TransferResponse.class,
                 () -> transfers.transferByPhone(sender, request, scopedKey, new Audit(idempotencyKey, userId)));
     }
 

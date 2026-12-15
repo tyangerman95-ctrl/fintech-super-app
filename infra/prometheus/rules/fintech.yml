@@ -1,0 +1,104 @@
+groups:
+  - name: availability
+    rules:
+      - alert: ServiceInstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} instance {{ $labels.instance }} is down"
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum by (job) (rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator.*"}[5m]))
+            / sum by (job) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} answers more than 1% of requests with 5xx"
+
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, method, uri, le) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 of {{ $labels.method }} {{ $labels.uri }} in {{ $labels.job }} is above 1 s"
+
+      - alert: DatabaseConnectionsExhausted
+        expr: max by (job, pool) (hikaricp_connections_pending) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Requests in {{ $labels.job }} wait for a connection from pool {{ $labels.pool }}"
+
+  - name: events
+    rules:
+      - alert: OutboxNotPublishing
+        expr: max by (job) (outbox_events_oldest_age_seconds) > 60
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} has outbox events older than a minute"
+
+      - alert: PaymentEventsNeedAttention
+        expr: max(bank_payment_events{status="needs_attention"}) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Payment events without a transfer in the bank: reconcile and replay (DEVELOPMENT.md, section 20)"
+
+      - alert: PaymentEventsPendingTooLong
+        expr: max(bank_payment_events{status="pending"}) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Payment events have been waiting for their transfers for 30 minutes"
+
+  - name: transfers
+    rules:
+      - alert: TransfersNeedAttention
+        expr: max(bank_transfers_awaiting_payment{status="needs_attention"}) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Transfers without a confirmed payment after all attempts: check processing and replay (DEVELOPMENT.md, section 20)"
+
+      - alert: TransfersAwaitingPaymentTooLong
+        expr: max(bank_transfers_awaiting_payment{status="pending"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Transfers have been waiting for payment confirmation for 10 minutes"
+
+  - name: notifications
+    rules:
+      - alert: DeliveriesUncertain
+        expr: max(notification_deliveries{status="uncertain"}) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deliveries with unknown outcome: check with the provider (DEVELOPMENT.md, section 20)"
+
+      - alert: DeliveriesFailing
+        expr: delta(max(notification_deliveries{status="failed"})[15m:1m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "New failed deliveries in the last 15 minutes"
+
+      - alert: DeliveriesBacklog
+        expr: max(notification_deliveries{status="pending"}) > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 1000 deliveries are waiting to be sent"

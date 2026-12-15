@@ -10,4 +10,9 @@ public record TransferResponse(UUID id, UUID fromAccountId, String recipientName
         return new TransferResponse(transfer.id(), transfer.fromAccountId(), recipientName, transfer.amount(),
                 transfer.currency(), payment.transferStatus(), payment.failureReason(), transfer.createdAt());
     }
+
+    static TransferResponse awaitingPayment(Transfer transfer, String recipientName) {
+        return new TransferResponse(transfer.id(), transfer.fromAccountId(), recipientName, transfer.amount(),
+                transfer.currency(), TransferStatus.PROCESSING, null, transfer.createdAt());
+    }
 }

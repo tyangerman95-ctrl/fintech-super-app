@@ -13,8 +13,8 @@ public class IdempotencyAutoConfiguration {
 
     @Bean
     IdempotentExecutor idempotentExecutor(JdbcClient jdbc, JsonMapper jsonMapper,
-            PlatformTransactionManager transactionManager) {
-        return new IdempotentExecutor(jdbc, jsonMapper, transactionManager);
+            PlatformTransactionManager transactionManager, @Value("${idempotency.lease:PT2M}") Duration lease) {
+        return new IdempotentExecutor(jdbc, jsonMapper, transactionManager, lease);
     }
 
     @Bean

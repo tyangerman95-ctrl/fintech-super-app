@@ -24,6 +24,11 @@ public class OutboxAutoConfiguration {
     }
 
     @Bean
+    OutboxMetrics outboxMetrics(JdbcClient jdbc) {
+        return new OutboxMetrics(jdbc);
+    }
+
+    @Bean
     PublishedEventCleanup publishedEventCleanup(JdbcClient jdbc,
             @Value("${outbox.retention:PT72H}") Duration retention) {
         return new PublishedEventCleanup(jdbc, retention);

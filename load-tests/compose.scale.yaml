@@ -1,0 +1,4 @@
+services:
+  processing-service:
+    ports: !override
+      - "18082-18089:8082"
