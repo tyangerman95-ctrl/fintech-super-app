@@ -1,11 +1,16 @@
-FROM eclipse-temurin:21-jdk AS build
-ARG SERVICE
+FROM eclipse-temurin:21-jdk AS maven
+ENV MAVEN_USER_HOME=/opt/maven
 WORKDIR /src
 COPY .mvn .mvn
-COPY mvnw pom.xml ./
+COPY mvnw ./
+RUN sh mvnw -B --version
+
+FROM maven AS build
+ARG SERVICE
+COPY pom.xml ./
 COPY libs libs
 COPY services services
-RUN --mount=type=cache,target=/root/.m2 \
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
     sh mvnw -B -q -pl services/${SERVICE} -am package -DskipTests
 
 FROM eclipse-temurin:21-jre

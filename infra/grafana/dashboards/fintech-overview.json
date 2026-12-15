@@ -153,7 +153,8 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "axisSoftMax": 0.05
           }
         },
         "overrides": []

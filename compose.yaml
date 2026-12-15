@@ -19,6 +19,13 @@ x-service: &service
     KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/fintech/protocol/openid-connect/token
     LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
 
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 180s
+  start_interval: 3s
+
 services:
 
   postgres:
@@ -149,6 +156,20 @@ services:
       - ./load-tests:/scripts:ro
       - ./load-tests/results:/results
 
+  postman:
+    image: postman/newman:6.1.3-alpine
+    mem_limit: 256m
+    profiles: [demo]
+    command:
+      - run
+      - fintech.postman_collection.json
+      - --env-var
+      - gateway=http://gateway:8080
+      - --env-var
+      - keycloak=http://keycloak:8080
+    volumes:
+      - ./demo:/etc/newman:ro
+
   gateway:
     <<: *service
     build:
@@ -174,6 +195,9 @@ services:
       REDIS_HOST: redis
     ports:
       - "8080:8080"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
 
   accounts-service:
     <<: *service
@@ -193,6 +217,9 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports:
       - "8081:8081"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/readiness"]
 
   processing-service:
     <<: *service
@@ -216,6 +243,9 @@ services:
       SERVICE_CLIENT_SECRET: ${PROCESSING_CLIENT_SECRET:-processing-service-local-secret}
     ports:
       - "8082:8082"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health/readiness"]
 
   bank-service:
     <<: *service
@@ -245,6 +275,9 @@ services:
       BANK_SIMULATED_TOP_UP_ENABLED: "true"
     ports:
       - "8083:8083"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health/readiness"]
 
   notification-service:
     <<: *service
@@ -264,6 +297,9 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports:
       - "8084:8084"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health/readiness"]
 
   marketplace-service:
     <<: *service
@@ -295,6 +331,9 @@ services:
       SERVICE_CLIENT_SECRET: ${MARKETPLACE_CLIENT_SECRET:-marketplace-service-local-secret}
     ports:
       - "8085:8085"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health/readiness"]
 
   acquiring-sim:
     <<: *service
@@ -305,6 +344,9 @@ services:
         SERVICE: acquiring-sim
     ports:
       - "8092:8092"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8092/actuator/health/readiness"]
 
 volumes:
   postgres-data:

@@ -82,6 +82,7 @@
   ],
   "users": [
     {
+      "id": "cc759e1a-3d04-441b-9857-c23a1a2af057",
       "username": "alice",
       "enabled": true,
       "email": "alice@fintech.test",
@@ -91,6 +92,7 @@
       "credentials": [{"type": "password", "value": "alice-local-password", "temporary": false}]
     },
     {
+      "id": "56ab12f8-bba2-4f62-a112-75b9b67eb5a3",
       "username": "bob",
       "enabled": true,
       "email": "bob@fintech.test",
