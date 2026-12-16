@@ -6,78 +6,17 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
-import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fintech.security.test.TestIdentityProvider;
-import com.github.tomakehurst.wiremock.WireMockServer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
-import org.testcontainers.containers.GenericContainer;
 
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-                "management.tracing.export.enabled=false",
-                "RATE_LIMIT_REPLENISH_RATE=1",
-                "RATE_LIMIT_BURST_CAPACITY=3"
-        })
-class GatewayApplicationTests {
-
-    @ServiceConnection(name = "redis")
-    static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.6-alpine").withExposedPorts(6379);
-
-    static final WireMockServer BANK = new WireMockServer(wireMockConfig().dynamicPort());
-    static final WireMockServer NOTIFICATIONS = new WireMockServer(wireMockConfig().dynamicPort());
-
-    static final WireMockServer MARKETPLACE = new WireMockServer(wireMockConfig().dynamicPort());
-
-    static {
-        REDIS.start();
-        BANK.start();
-        NOTIFICATIONS.start();
-        MARKETPLACE.start();
-    }
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        TestIdentityProvider.register(registry);
-        registry.add("BANK_SERVICE_URL", BANK::baseUrl);
-        registry.add("NOTIFICATION_SERVICE_URL", NOTIFICATIONS::baseUrl);
-        registry.add("MARKETPLACE_SERVICE_URL", MARKETPLACE::baseUrl);
-    }
-
-    @LocalServerPort
-    int port;
-
-    @BeforeEach
-    void stubBankService() {
-        BANK.resetAll();
-        NOTIFICATIONS.resetAll();
-        MARKETPLACE.resetAll();
-        MARKETPLACE.stubFor(get(urlEqualTo("/v1/products")).willReturn(aResponse()
-                .withStatus(200)
-                .withHeader("Content-Type", "application/json")
-                .withBody("{\"products\":[]}")));
-        NOTIFICATIONS.stubFor(get(urlEqualTo("/v1/notifications")).willReturn(aResponse()
-                .withStatus(200)
-                .withHeader("Content-Type", "application/json")
-                .withBody("{\"notifications\":[]}")));
-        BANK.stubFor(get(urlEqualTo("/v1/me")).willReturn(aResponse()
-                .withStatus(200)
-                .withHeader("Content-Type", "application/json")
-                .withBody("{\"userId\":\"someone\"}")));
-    }
+class GatewayApplicationTests extends GatewayIntegrationTest {
 
     @Test
     void healthIsPublic() {

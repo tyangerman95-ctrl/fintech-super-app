@@ -14,6 +14,14 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis-local-password}
+      timeout: ${REDIS_TIMEOUT:PT1S}
+      connect-timeout: ${REDIS_TIMEOUT:PT1S}
+  session:
+    timeout: ${SESSION_TIMEOUT:PT15M}
+    data:
+      redis:
+        namespace: gateway:session
   cloud:
     gateway:
       server:
@@ -21,6 +29,7 @@ spring:
           trusted-proxies: ${TRUSTED_PROXIES:127\.0\.0\.1|0:0:0:0:0:0:0:1|10\..*|172\.(1[6-9]|2[0-9]|3[01])\..*|192\.168\..*}
           default-filters:
             - RemoveRequestHeader=X-Actor-Id
+            - RemoveRequestHeader=Cookie
             - name: RequestRateLimiter
               args:
                 key-resolver: "#{@userKeyResolver}"
@@ -49,3 +58,17 @@ spring:
 
 server:
   port: 8080
+  reactive:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SECURE_COOKIES:false}
+
+gateway:
+  web-client:
+    id: fintech-web
+    secret: ${WEB_CLIENT_SECRET:fintech-web-local-secret}
+    issuer-uri: ${spring.security.oauth2.resourceserver.jwt.issuer-uri}
+    jwk-set-uri: ${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}
+    token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/fintech/protocol/openid-connect/token}

@@ -47,6 +47,15 @@ public final class TestIdentityProvider {
         return sign(SIGNING_KEY, claims(userId, "fintech-app", ISSUER, Duration.ofHours(1), audiences));
     }
 
+    public static String userToken(String userId, Duration lifetime, String... audiences) {
+        return sign(SIGNING_KEY, claims(userId, "fintech-web", ISSUER, lifetime, audiences));
+    }
+
+    public static String idToken(String userId, String clientId, String nonce) {
+        return sign(SIGNING_KEY, new JWTClaimsSet.Builder(
+                claims(userId, clientId, ISSUER, Duration.ofMinutes(5), clientId)).claim("nonce", nonce).build());
+    }
+
     public static String serviceToken(String clientId, String... audiences) {
         return sign(SIGNING_KEY,
                 claims("service-account-" + clientId, clientId, ISSUER, Duration.ofHours(1), audiences));
