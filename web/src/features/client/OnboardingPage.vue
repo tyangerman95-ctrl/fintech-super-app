@@ -11,6 +11,8 @@ import { focusFirstError } from '@/shared/ui/focusFirstError'
 import PageTitle from '@/shared/ui/PageTitle.vue'
 import PhoneField from '@/shared/ui/PhoneField.vue'
 import TextField from '@/shared/ui/TextField.vue'
+import { markLanguageUnsaved } from '@/shared/i18n/unsavedLanguage'
+import { syncLanguage } from '@/features/settings/languageSync'
 import { becomeClient, clientQuery } from './client'
 
 const { t } = useI18n()
@@ -53,6 +55,8 @@ function submit(event: Event): void {
   mutate(form, {
     onSuccess: (client) => {
       queries.setQueryData(clientQuery.queryKey, client)
+      markLanguageUnsaved()
+      void syncLanguage(queries)
       void router.replace({ name: 'home' })
     },
     onError: (problem) => {

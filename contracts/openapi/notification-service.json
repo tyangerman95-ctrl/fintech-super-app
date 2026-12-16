@@ -94,7 +94,7 @@
             "uniqueItems" : true
           },
           "locale" : {
-            "pattern" : "ru|en",
+            "pattern" : "ru|kk|en",
             "type" : "string"
           }
         },

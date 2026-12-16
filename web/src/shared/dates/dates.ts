@@ -51,6 +51,30 @@ export function dayTitle(moment: string, locale: string, now = new Date()): stri
   return recentDay(daysAgo, locale) ?? calendarDay(date, locale, date.getFullYear() !== now.getFullYear())
 }
 
+export interface Day<Item> {
+  title: string
+  items: Item[]
+}
+
+export function groupByDay<Item>(
+  items: Item[],
+  momentOf: (item: Item) => string,
+  locale: string,
+  now = new Date(),
+): Day<Item>[] {
+  const days: Day<Item>[] = []
+  for (const item of items) {
+    const title = dayTitle(momentOf(item), locale, now)
+    const last = days.at(-1)
+    if (last?.title === title) {
+      last.items.push(item)
+    } else {
+      days.push({ title, items: [item] })
+    }
+  }
+  return days
+}
+
 export function timeOfDay(moment: string, locale: string): string {
   return new Intl.DateTimeFormat(formattingLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(
     new Date(moment),

@@ -20,7 +20,7 @@ docker compose up -d --build --wait
 
 The command returns when every service is healthy. The first run downloads images and dependencies, so it takes several minutes.
 
-Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. In the web client you become a client of the bank, open accounts, top them up, send money by phone number and see the history, in three languages. The marketplace is used through its API and the scenarios below.
+Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. In the web client you become a client of the bank, open accounts, top them up, send money by phone number, see the history and the notifications, and choose the channels and the language: Russian, Kazakh or English. The marketplace is used through its API and the scenarios below.
 
 Then run the demo:
 
@@ -220,7 +220,7 @@ docker compose run --rm k6
 sh ./mvnw verify
 ```
 
-220 tests. They need Docker and a JDK 21 or newer. Integration tests run against real PostgreSQL, Kafka and Redis in Testcontainers. They cover parallel transfers, repeated requests, lost answers and interrupted operations, and check that the ledger balances. The same build generates the Pact contracts and verifies them against the providers.
+223 tests. They need Docker and a JDK 21 or newer. Integration tests run against real PostgreSQL, Kafka and Redis in Testcontainers. They cover parallel transfers, repeated requests, lost answers and interrupted operations, and check that the ledger balances. The same build generates the Pact contracts and verifies them against the providers.
 
 The web client has its own checks (Node 24):
 

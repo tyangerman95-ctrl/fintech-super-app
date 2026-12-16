@@ -30,6 +30,8 @@ const signedInClient: Handlers = {
   'GET /v1/me': () => [200, { userId: 'alice', username: 'alice' }],
   'GET /v1/clients/me': () => [200, ALICE],
   'GET /v1/accounts': () => [200, [TENGE]],
+  'GET /api/notifications/v1/preferences': () => [200, { locale: 'ru', channels: ['PUSH'] }],
+  'PUT /api/notifications/v1/preferences': ({ body }) => [200, body],
   [`GET /v1/accounts/${TENGE.id}/statement`]: () => [
     200,
     { accountId: TENGE.id, lines: [], nextBefore: null },

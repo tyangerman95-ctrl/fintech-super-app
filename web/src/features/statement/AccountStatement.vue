@@ -5,7 +5,7 @@ import BaseButton from '@/shared/ui/BaseButton.vue'
 import ErrorNote from '@/shared/ui/ErrorNote.vue'
 import { useStatement } from './statement'
 import StatementLines from './StatementLines.vue'
-import StatementSkeleton from './StatementSkeleton.vue'
+import ListSkeleton from '@/shared/ui/ListSkeleton.vue'
 
 const { accountId } = defineProps<{ accountId: string }>()
 const { t } = useI18n()
@@ -19,7 +19,7 @@ const lines = computed(() => data.value?.pages.flatMap((page) => page.lines) ?? 
     <StatementLines v-if="lines.length > 0" :lines="lines" />
     <p v-else-if="data" class="text-muted">{{ t('statement.empty') }}</p>
     <ErrorNote v-if="error" :error="error" :retry="refetch" />
-    <StatementSkeleton v-else-if="!data" />
+    <ListSkeleton v-else-if="!data" />
     <BaseButton v-if="hasNextPage" variant="secondary" :loading="isFetchingNextPage" @click="fetchNextPage()">
       {{ t('statement.more') }}
     </BaseButton>

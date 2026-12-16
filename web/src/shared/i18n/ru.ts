@@ -40,6 +40,7 @@ export const ru = {
     account: 'Счёт',
     topUp: 'Пополнение счёта',
     transfer: 'Перевод',
+    notifications: 'Уведомления',
     settings: 'Настройки',
     notFound: 'Страница не найдена',
     unavailable: 'Сервис недоступен',
@@ -140,10 +141,25 @@ export const ru = {
       },
     },
   },
+  channels: { PUSH: 'Push', SMS: 'SMS', EMAIL: 'Эл. почта' },
+  notifications: {
+    emptyTitle: 'Уведомлений нет',
+    emptyText: 'Здесь сохраняются сообщения о переводах и заказах.',
+    more: 'Показать ещё',
+    deliveries: {
+      PENDING: '{channel}: отправляется',
+      FAILED: '{channel}: не доставлено',
+      UNCERTAIN: '{channel}: доставка не подтверждена',
+    },
+  },
   settings: {
     language: 'Язык',
     theme: 'Оформление',
     themes: { system: 'Авто', light: 'Светлое', dark: 'Тёмное' },
+    channels: 'Куда присылать уведомления',
+    channelsHint:
+      'В разделе «Уведомления» сообщения сохраняются всегда. Учебный проект: отправка на телефон и почту имитируется.',
+    notSaved: 'Настройка не сохранилась. Попробуйте ещё раз.',
     account: 'Учётная запись',
     signOut: 'Выйти',
   },

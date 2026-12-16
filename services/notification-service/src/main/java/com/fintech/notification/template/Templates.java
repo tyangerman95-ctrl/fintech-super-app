@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class Templates {
 
-    public static final List<String> LOCALES = List.of("ru", "en");
+    public static final List<String> LOCALES = List.of("ru", "kk", "en");
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-zA-Z][a-zA-Z0-9]*)}");
 

@@ -17,6 +17,7 @@ export const en: Messages = {
     account: 'Account',
     topUp: 'Top up',
     transfer: 'Transfer',
+    notifications: 'Notifications',
     settings: 'Settings',
     notFound: 'Page not found',
     unavailable: 'Service unavailable',
@@ -117,10 +118,25 @@ export const en: Messages = {
       },
     },
   },
+  channels: { PUSH: 'Push', SMS: 'SMS', EMAIL: 'Email' },
+  notifications: {
+    emptyTitle: 'No notifications',
+    emptyText: 'Messages about transfers and orders are kept here.',
+    more: 'Show more',
+    deliveries: {
+      PENDING: '{channel}: sending',
+      FAILED: '{channel}: not delivered',
+      UNCERTAIN: '{channel}: delivery not confirmed',
+    },
+  },
   settings: {
     language: 'Language',
     theme: 'Appearance',
     themes: { system: 'Auto', light: 'Light', dark: 'Dark' },
+    channels: 'Where to send notifications',
+    channelsHint:
+      'The Notifications page always keeps every message. A portfolio project: sending to a phone or an email is simulated.',
+    notSaved: 'The setting was not saved. Please try again.',
     account: 'Account',
     signOut: 'Sign out',
   },

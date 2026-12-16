@@ -4,6 +4,7 @@ import { csrfToken } from '@/shared/api/cookies'
 import { ApiError } from '@/shared/api/errors'
 import type { components } from '@/shared/api/generated/bank'
 import { currentLocale } from '@/shared/i18n'
+import { forgetUnsavedLanguage } from '@/shared/i18n/unsavedLanguage'
 import { forgetOperations } from '@/shared/idempotency/operation'
 import { forgetReturnPath } from './returnPath'
 
@@ -47,6 +48,7 @@ export function register(): void {
 export function signOut(): void {
   forgetOperations()
   forgetReturnPath()
+  forgetUnsavedLanguage()
   const form = document.createElement('form')
   form.method = 'post'
   form.action = '/logout'

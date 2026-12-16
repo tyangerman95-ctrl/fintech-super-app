@@ -9,7 +9,7 @@ import PageTitle from '@/shared/ui/PageTitle.vue'
 import SkeletonBlock from '@/shared/ui/SkeletonBlock.vue'
 import AccountCard from './AccountCard.vue'
 import { useAccount, useAccountNames } from './accounts'
-import HideAmounts from './HideAmounts.vue'
+import HideAmounts from '@/shared/ui/HideAmounts.vue'
 
 const { id } = defineProps<{ id: string }>()
 const { t, locale } = useI18n()

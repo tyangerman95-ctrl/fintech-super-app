@@ -77,6 +77,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'transfer', forClients: true },
       },
       {
+        path: 'notifications',
+        name: 'notifications',
+        component: () => import('@/features/notifications/NotificationsPage.vue'),
+        meta: { title: 'notifications' },
+      },
+      {
         path: 'settings',
         name: 'settings',
         component: () => import('@/features/settings/SettingsPage.vue'),

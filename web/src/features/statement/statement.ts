@@ -2,7 +2,6 @@ import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQueries } from
 import { computed } from 'vue'
 import { answerOf, bank } from '@/shared/api/client'
 import type { components } from '@/shared/api/generated/bank'
-import { dayTitle } from '@/shared/dates/dates'
 
 export type StatementLine = components['schemas']['StatementLineResponse']
 
@@ -51,25 +50,6 @@ export function useLatestLines(accountIds: () => string[]) {
 
 export function newestFirst(lines: StatementLine[]): StatementLine[] {
   return lines.toSorted((one, other) => Date.parse(other.postedAt) - Date.parse(one.postedAt))
-}
-
-export interface StatementDay {
-  title: string
-  lines: StatementLine[]
-}
-
-export function groupByDay(lines: StatementLine[], locale: string, now = new Date()): StatementDay[] {
-  const days: StatementDay[] = []
-  for (const line of lines) {
-    const title = dayTitle(line.postedAt, locale, now)
-    const last = days.at(-1)
-    if (last?.title === title) {
-      last.lines.push(line)
-    } else {
-      days.push({ title, lines: [line] })
-    }
-  }
-  return days
 }
 
 export function signedAmount({ direction, amount }: StatementLine): number {

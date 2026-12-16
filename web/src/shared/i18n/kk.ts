@@ -17,6 +17,7 @@ export const kk: Messages = {
     account: 'Шот',
     topUp: 'Шотты толтыру',
     transfer: 'Аударым',
+    notifications: 'Хабарламалар',
     settings: 'Баптаулар',
     notFound: 'Бет табылмады',
     unavailable: 'Қызмет қолжетімсіз',
@@ -117,10 +118,25 @@ export const kk: Messages = {
       },
     },
   },
+  channels: { PUSH: 'Push', SMS: 'SMS', EMAIL: 'Эл. пошта' },
+  notifications: {
+    emptyTitle: 'Хабарлама жоқ',
+    emptyText: 'Мұнда аударымдар мен тапсырыстар туралы хабарламалар сақталады.',
+    more: 'Тағы көрсету',
+    deliveries: {
+      PENDING: '{channel}: жіберілуде',
+      FAILED: '{channel}: жеткізілмеді',
+      UNCERTAIN: '{channel}: жеткізілгені расталмады',
+    },
+  },
   settings: {
     language: 'Тіл',
     theme: 'Безендіру',
     themes: { system: 'Авто', light: 'Ашық', dark: 'Күңгірт' },
+    channels: 'Хабарламаларды қайда жіберу керек',
+    channelsHint:
+      '«Хабарламалар» бөлімінде олар әрқашан сақталады. Оқу жобасы: телефон мен поштаға жіберу имитацияланады.',
+    notSaved: 'Баптау сақталмады. Қайталап көріңіз.',
     account: 'Тіркелгі',
     signOut: 'Шығу',
   },

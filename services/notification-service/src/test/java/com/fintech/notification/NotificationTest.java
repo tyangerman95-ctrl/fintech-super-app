@@ -66,6 +66,21 @@ class NotificationTest extends NotificationIntegrationTest {
     }
 
     @Test
+    void writesToTheUserInKazakh() {
+        User bob = newUser();
+        assertThat(putJson(bob, "/v1/preferences", Map.of("locale", "kk", "channels", List.of("PUSH"))).status())
+                .isEqualTo(200);
+
+        publishRequest(bob.id(), request("key-" + UUID.randomUUID(), bob, "bank.transfer.received",
+                Map.of("senderName", "Alice S."), amount(1_250_000, "KZT")));
+
+        await().atMost(TIMEOUT).until(() -> notifications(bob).size() == 1);
+        assertThat(notifications(bob).get(0).get("title").asString()).isEqualTo("Ақша түсті");
+        assertThat(notifications(bob).get(0).get("body").asString())
+                .isEqualTo("Alice S. сізге 12 500 ₸ аударды");
+    }
+
+    @Test
     void rejectsInvalidPreferences() {
         User alice = newUser();
 

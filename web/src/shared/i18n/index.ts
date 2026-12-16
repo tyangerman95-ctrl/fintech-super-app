@@ -10,7 +10,7 @@ export const LOCALE_NAMES: Record<Locale, string> = { ru: 'Русский', kk: 
 
 const STORAGE_KEY = 'locale'
 
-function isLocale(value: string | null | undefined): value is Locale {
+export function isLocale(value: string | null | undefined): value is Locale {
   return LOCALES.some((locale) => locale === value)
 }
 

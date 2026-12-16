@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { groupByDay } from '@/shared/dates/dates'
 import { fakeBank, TENGE } from '@/testing/fakeBank'
 import { buttonWith, openPage } from '@/testing/openPage'
-import { groupByDay, newestFirst, type StatementLine } from './statement'
+import { newestFirst, type StatementLine } from './statement'
 
 const line = (entryId: string, postedAt: Date, extra: Partial<StatementLine> = {}): StatementLine => ({
   entryId,
@@ -24,9 +25,9 @@ describe('statement', () => {
       line('morning', new Date(2026, 11, 16, 8)),
       line('noon', new Date(2026, 11, 16, 11)),
     ]
-    const days = groupByDay(newestFirst(lines), 'ru', now)
+    const days = groupByDay(newestFirst(lines), ({ postedAt }) => postedAt, 'ru', now)
     expect(days.map(({ title }) => title)).toEqual(['Сегодня', '10 декабря'])
-    expect(days[0]?.lines.map(({ entryId }) => entryId)).toEqual(['noon', 'morning'])
+    expect(days[0]?.items.map(({ entryId }) => entryId)).toEqual(['noon', 'morning'])
   })
 
   it('shows translated operations and loads the next page after the last one', async () => {

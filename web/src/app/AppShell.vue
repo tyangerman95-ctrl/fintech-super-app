@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { House, Send, Settings } from '@lucide/vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { Bell, House, Send, Settings } from '@lucide/vue'
 import { nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import IdleGuard from '@/features/session/IdleGuard.vue'
+import { syncLanguage } from '@/features/settings/languageSync'
 import ShanyrakMark from '@/shared/ui/ShanyrakMark.vue'
 
 const { t } = useI18n()
@@ -13,8 +15,11 @@ const content = useTemplateRef('content')
 const sections = [
   { to: '/', title: 'home', icon: House },
   { to: '/transfer', title: 'transfer', icon: Send },
+  { to: '/notifications', title: 'notifications', icon: Bell },
   { to: '/settings', title: 'settings', icon: Settings },
 ] as const
+
+void syncLanguage(useQueryClient())
 
 watch(
   () => route.path,

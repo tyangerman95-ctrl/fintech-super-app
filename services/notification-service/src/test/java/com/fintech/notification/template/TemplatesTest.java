@@ -3,10 +3,20 @@ package com.fintech.notification.template;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 
 class TemplatesTest {
 
@@ -18,6 +28,8 @@ class TemplatesTest {
                 .isEqualTo("12 500 ₸");
         assertThat(MoneyFormat.format(new Money(1_234_567, "USD"), Locale.forLanguageTag("en")))
                 .isEqualTo("12,345.67 $");
+        assertThat(MoneyFormat.format(new Money(1_234_567, "KZT"), Locale.forLanguageTag("kk")))
+                .isEqualTo("12 345,67 ₸");
         assertThat(MoneyFormat.format(new Money(100, "JPY"), Locale.forLanguageTag("en")))
                 .isEqualTo("100 JPY");
     }
@@ -50,8 +62,26 @@ class TemplatesTest {
     }
 
     @Test
-    void fallsBackToTheDefaultLanguage() {
+    void everyLanguageUsesTheSamePlaceholders() throws IOException {
+        Map<String, Set<String>> expected = placeholders("ru");
+        for (String locale : Templates.LOCALES) {
+            assertThat(placeholders(locale)).isEqualTo(expected);
+        }
+    }
+
+    @Test
+    void speaksKazakh() {
         RenderedMessage message = templates.render("bank.transfer.received", "kk",
+                Map.of("senderName", "Alice S."), Map.of("amount", new Money(1_250_000, "KZT")));
+
+        assertThat(message.locale()).isEqualTo("kk");
+        assertThat(message.title()).isEqualTo("Ақша түсті");
+        assertThat(message.body()).isEqualTo("Alice S. сізге 12 500 ₸ аударды");
+    }
+
+    @Test
+    void fallsBackToTheDefaultLanguage() {
+        RenderedMessage message = templates.render("bank.transfer.received", "de",
                 Map.of("senderName", "Alice S."), Map.of("amount", new Money(100, "KZT")));
 
         assertThat(message.locale()).isEqualTo("ru");
@@ -66,5 +96,17 @@ class TemplatesTest {
         assertThatThrownBy(() -> templates.render("bank.transfer.sent", "ru", Map.of(), Map.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("amount");
+    }
+
+    private static Map<String, Set<String>> placeholders(String locale) throws IOException {
+        Properties texts = new Properties();
+        try (Reader reader = new InputStreamReader(new ClassPathResource(
+                "notification-templates/notifications_" + locale + ".properties").getInputStream(),
+                StandardCharsets.UTF_8)) {
+            texts.load(reader);
+        }
+        return texts.stringPropertyNames().stream().collect(Collectors.toMap(key -> key,
+                key -> Pattern.compile("\\{\\w+}").matcher(texts.getProperty(key)).results()
+                        .map(MatchResult::group).collect(Collectors.toSet())));
     }
 }
