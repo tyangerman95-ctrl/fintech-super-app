@@ -1,16 +1,28 @@
 <script setup lang="ts">
-import { House, Settings } from '@lucide/vue'
+import { House, Send, Settings } from '@lucide/vue'
+import { nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import IdleGuard from '@/features/session/IdleGuard.vue'
 import ShanyrakMark from '@/shared/ui/ShanyrakMark.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const content = useTemplateRef('content')
 
 const sections = [
   { to: '/', title: 'home', icon: House },
+  { to: '/transfer', title: 'transfer', icon: Send },
   { to: '/settings', title: 'settings', icon: Settings },
 ] as const
+
+watch(
+  () => route.path,
+  async () => {
+    await nextTick()
+    content.value?.focus({ preventScroll: true })
+  },
+)
 </script>
 
 <template>
@@ -41,7 +53,12 @@ const sections = [
         </li>
       </ul>
     </nav>
-    <main id="content" tabindex="-1" class="mx-auto w-full max-w-3xl p-4 pb-28 outline-none sm:p-6 md:p-10">
+    <main
+      id="content"
+      ref="content"
+      tabindex="-1"
+      class="mx-auto w-full max-w-3xl p-4 pb-28 outline-none sm:p-6 md:p-10"
+    >
       <RouterView />
     </main>
   </div>

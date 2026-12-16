@@ -20,7 +20,7 @@ docker compose up -d --build --wait
 
 The command returns when every service is healthy. The first run downloads images and dependencies, so it takes several minutes.
 
-Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. The web client covers registration, sign-in and settings in three languages. The bank and the marketplace are used through their APIs and the scenarios below.
+Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. In the web client you become a client of the bank, open accounts, top them up, send money by phone number and see the history, in three languages. The marketplace is used through its API and the scenarios below.
 
 Then run the demo:
 

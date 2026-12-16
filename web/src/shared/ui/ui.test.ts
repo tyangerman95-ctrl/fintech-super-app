@@ -26,6 +26,14 @@ describe('AmountField', () => {
     expect(field.get('input').element.value).toBe('1500,05')
     expect(field.text()).toContain('₸')
   })
+
+  it('shows a round amount without the fraction', () => {
+    const field = mount(AmountField, {
+      global,
+      props: { label: 'Сумма', currency: 'KZT', modelValue: 1_000_000 },
+    })
+    expect(field.get('input').element.value).toBe('10000')
+  })
 })
 
 describe('TextField', () => {

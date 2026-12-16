@@ -8,7 +8,7 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-4 top-4 z-60 mx-auto grid max-w-md gap-2"
+    class="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-60 mx-auto grid max-w-md gap-2 md:bottom-6"
     role="status"
     aria-live="polite"
   >

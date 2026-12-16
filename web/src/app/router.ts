@@ -6,6 +6,7 @@ import {
   type RouterHistory,
   type RouteLocationNormalized,
 } from 'vue-router'
+import { clientQuery } from '@/features/client/client'
 import { rememberReturnPath, takeReturnPath } from '@/features/session/returnPath'
 import { sessionQuery } from '@/features/session/session'
 import { rememberSignOutReason } from '@/features/session/signOutReason'
@@ -15,6 +16,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     title: keyof Messages['pages']
     public?: boolean
+    forClients?: boolean
   }
 }
 
@@ -39,7 +41,40 @@ const routes: RouteRecordRaw[] = [
         path: '',
         name: 'home',
         component: () => import('@/features/home/HomePage.vue'),
-        meta: { title: 'home' },
+        meta: { title: 'home', forClients: true },
+      },
+      {
+        path: 'onboarding',
+        name: 'onboarding',
+        component: () => import('@/features/client/OnboardingPage.vue'),
+        meta: { title: 'onboarding' },
+      },
+      {
+        path: 'accounts/:id',
+        name: 'account',
+        component: () => import('@/features/accounts/AccountPage.vue'),
+        props: true,
+        meta: { title: 'account', forClients: true },
+      },
+      {
+        path: 'accounts/:id/top-up',
+        name: 'top-up',
+        component: () => import('@/features/topup/TopUpPage.vue'),
+        props: true,
+        meta: { title: 'topUp', forClients: true },
+      },
+      {
+        path: 'transfer',
+        name: 'transfer',
+        component: () => import('@/features/transfer/TransferPage.vue'),
+        meta: { title: 'transfer', forClients: true },
+      },
+      {
+        path: 'transfers/:id',
+        name: 'transfer-result',
+        component: () => import('@/features/transfer/TransferResultPage.vue'),
+        props: true,
+        meta: { title: 'transfer', forClients: true },
       },
       {
         path: 'settings',
@@ -99,5 +134,22 @@ async function guard(queries: QueryClient, to: RouteLocationNormalized) {
     return { name: 'home' }
   }
   const returnPath = to.name === 'home' ? takeReturnPath() : null
-  return returnPath ?? true
+  return returnPath ?? guardClientPages(queries, to)
+}
+
+async function guardClientPages(queries: QueryClient, to: RouteLocationNormalized) {
+  const onboarding = to.name === 'onboarding'
+  if (!to.meta.forClients && !onboarding) {
+    return true
+  }
+  let client
+  try {
+    client = await queries.ensureQueryData(clientQuery)
+  } catch {
+    return { name: 'unavailable', query: { from: to.fullPath } }
+  }
+  if (client === null) {
+    return onboarding || { name: 'onboarding' }
+  }
+  return onboarding ? { name: 'home' } : true
 }

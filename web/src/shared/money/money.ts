@@ -1,3 +1,5 @@
+import { formattingLocale } from '@/shared/i18n/formatting'
+
 export interface Money {
   amount: number
   currency: string
@@ -9,7 +11,7 @@ function formatter(currency: string, locale: string): Intl.NumberFormat {
   const key = `${locale}:${currency}`
   let found = formatters.get(key)
   if (!found) {
-    found = new Intl.NumberFormat(locale, {
+    found = new Intl.NumberFormat(formattingLocale(locale), {
       style: 'currency',
       currency,
       currencyDisplay: 'narrowSymbol',

@@ -22,7 +22,10 @@ watch(
         ? parseAmount(text.value, currency) !== null
         : value !== parseAmount(text.value, currency)
     ) {
-      text.value = value === null ? '' : toDecimal(value, fractionDigits(currency)).replace('.', ',')
+      text.value =
+        value === null
+          ? ''
+          : toDecimal(value, fractionDigits(currency)).replace(/\.0+$/, '').replace('.', ',')
     }
   },
   { immediate: true },

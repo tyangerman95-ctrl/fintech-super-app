@@ -40,6 +40,11 @@ describe('formatMoney', () => {
       expect(formatMoney({ amount: 100, currency: 'KZT' }, locale)).toContain('₸')
     }
   })
+
+  it('writes amounts in Kazakh as in Russian, because browsers do not know the Kazakh format', () => {
+    const price = { amount: 819_950, currency: 'KZT' }
+    expect(formatMoney(price, 'kk')).toBe(formatMoney(price, 'ru'))
+  })
 })
 
 describe('toDecimal', () => {

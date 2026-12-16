@@ -19,6 +19,9 @@
   --color-brand-hover: var(--brand-hover);
   --color-on-brand: var(--on-brand);
   --color-brand-soft: var(--brand-soft);
+  --color-panel: var(--panel);
+  --color-on-panel: var(--on-panel);
+  --color-on-panel-muted: var(--on-panel-muted);
   --color-sun: var(--sun);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -37,6 +40,9 @@
   --brand-hover: #095a6c;
   --on-brand: #ffffff;
   --brand-soft: #d7ecf0;
+  --panel: #0d2129;
+  --on-panel: #ffffff;
+  --on-panel-muted: #9fc3cc;
   --sun: #e9a90c;
   --danger: #b3261e;
   --danger-soft: #fbe4e2;
@@ -55,6 +61,9 @@
   --brand-hover: #74d3e4;
   --on-brand: #06232b;
   --brand-soft: #173b46;
+  --panel: #15414d;
+  --on-panel: #ffffff;
+  --on-panel-muted: #a9cdd6;
   --sun: #f3be3e;
   --danger: #ffb4ab;
   --danger-soft: #46211e;
