@@ -1,12 +1,12 @@
 # FinTech Super App
 
-A bank at the core, products around it: the same idea as Kaspi.kz, built as a backend portfolio project by one developer.
+A bank at the core, products around it: the same idea as Kaspi.kz, built as a portfolio project by one developer.
 
 Two products work today: a **bank** (onboarding, accounts, transfers by phone, statements) and a **marketplace** (shops, card purchases, refunds, seller payouts). Both reuse the same internal platforms for the ledger, payments, notifications and identity. The marketplace was added without changing a line of production code in the ledger, payment or bank services.
 
 The focus is what makes money software hard: no double charges, no lost events, and a clear answer to "what if it crashes right here?".
 
-**Stack:** Java 21, Spring Boot 4.2, Spring Cloud Gateway, PostgreSQL, Kafka, Redis, Keycloak, OpenTelemetry + Jaeger, Prometheus + Grafana, Testcontainers, Pact, k6.
+**Stack:** Java 21, Spring Boot 4.2, Spring Cloud Gateway, PostgreSQL, Kafka, Redis, Keycloak, OpenTelemetry + Jaeger, Prometheus + Grafana, Testcontainers, Pact, k6. The web client is in Vue 3 and TypeScript.
 
 > Licensed and third-party parts are simulated: the card acquirer is a local service, and push, SMS and e-mail messages are written to the log. No real money or card data is involved.
 
@@ -20,6 +20,8 @@ docker compose up -d --build --wait
 
 The command returns when every service is healthy. The first run downloads images and dependencies, so it takes several minutes.
 
+Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. The web client covers registration, sign-in and settings in three languages. The bank and the marketplace are used through their APIs and the scenarios below.
+
 Then run the demo:
 
 ```bash
@@ -30,6 +32,7 @@ Stop with `docker compose stop` (keeps everything; `docker compose start` contin
 
 | What | Where |
 |---|---|
+| Web client | http://localhost:8080 |
 | Bank API | http://localhost:8080/api/bank/swagger-ui.html |
 | Marketplace API | http://localhost:8080/api/marketplace/swagger-ui.html |
 | Notifications API | http://localhost:8080/api/notifications/swagger-ui.html |
@@ -37,7 +40,7 @@ Stop with `docker compose stop` (keeps everything; `docker compose start` contin
 | Traces in Jaeger | http://localhost:16686 |
 | Prometheus alerts | http://localhost:9090/alerts |
 
-In Swagger UI press **Authorize** and register a new user, or sign in as `alice` or `bob`. Their local passwords are in `infra/keycloak/fintech-realm.json`.
+In Swagger UI press **Authorize** and sign in the same way.
 
 If a port is taken, stop the program that uses it. Only PostgreSQL can be moved: put `POSTGRES_PORT=5433` into a `.env` file (see `.env.example`).
 
@@ -45,8 +48,10 @@ If a port is taken, stop the program that uses it. Only PostgreSQL can be moved:
 
 ```mermaid
 flowchart TB
-    client([Client app]) -->|JWT| gateway[gateway<br/>routing, token check, rate limit]
-    client -.->|sign in| keycloak[Keycloak]
+    browser([Browser]) -->|session cookie| gateway[gateway<br/>sessions, token check, rate limit]
+    scripts([Scripts, Swagger UI]) -->|JWT| gateway
+    gateway -->|static files| web[web<br/>Vue client]
+    gateway -.->|sign in, tokens| keycloak[Keycloak]
 
     subgraph products [Products]
         bank[bank-service<br/>clients, transfers, statements]
@@ -140,7 +145,9 @@ Until the buyer confirms receipt, the money stays in the seller's escrow account
 | The database commits, but the event is lost | Transactional outbox; consumers drop duplicates | `libs/outbox` |
 | A slow dependency blocks everything | No transaction is open during a remote call; timeouts, retries and circuit breakers | `services/bank-service`, `services/marketplace-service` |
 | Something still cannot be finished | After the last retry it is parked, shown in a metric and raises an alert. Nothing is dropped silently | `infra/prometheus/rules` |
-| One team breaks another team's API | Consumer-driven contracts for REST and Kafka, verified in the build | `contracts/` |
+| A script on the page steals the token | The browser never gets one: the gateway signs the user in and keeps the tokens in Redis. The page has a strict Content Security Policy | `services/gateway` |
+| The browser loses the answer to a payment | The client repeats the operation with the same key, also after a page reload, and asks for a new key only after a final answer | `web/src/shared/idempotency` |
+| One team breaks another team's API | Consumer-driven contracts for REST and Kafka, verified in the build. The types of the web client are generated from the OpenAPI files | `contracts/` |
 
 Money is stored as whole minor units (`1250000` is 12 500.00 KZT), never as floating-point numbers.
 
@@ -213,7 +220,13 @@ docker compose run --rm k6
 sh ./mvnw verify
 ```
 
-198 tests. They need Docker and a JDK 21 or newer. Integration tests run against real PostgreSQL, Kafka and Redis in Testcontainers. They cover parallel transfers, repeated requests, lost answers and interrupted operations, and check that the ledger balances. The same build generates the Pact contracts and verifies them against the providers.
+220 tests. They need Docker and a JDK 21 or newer. Integration tests run against real PostgreSQL, Kafka and Redis in Testcontainers. They cover parallel transfers, repeated requests, lost answers and interrupted operations, and check that the ledger balances. The same build generates the Pact contracts and verifies them against the providers.
+
+The web client has its own checks (Node 24):
+
+```bash
+cd web && npm ci && npm run lint && npm test && npm run build
+```
 
 ## Path to production
 
@@ -249,9 +262,10 @@ The code is written so that the move is mostly infrastructure and configuration.
 ```
 services/      gateway, two products, three platforms and the acquirer simulator
 libs/          shared technical code: idempotency, outbox, scheduling, security, observability
-contracts/     Pact contracts between services
+contracts/     Pact contracts between services, OpenAPI files of the public APIs
+web/           web client (Vue)
 demo/          Postman collection and scenario scripts
 load-tests/    k6 scenario
-infra/         PostgreSQL, Keycloak, Prometheus, Grafana and Jaeger configuration
+infra/         PostgreSQL, Keycloak (with its theme), Prometheus, Grafana and Jaeger configuration
 compose.yaml   the whole environment
 ```

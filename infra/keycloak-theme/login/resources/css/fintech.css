@@ -1,0 +1,359 @@
+@font-face {
+  font-family: 'Onest Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../fonts/onest-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Onest Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../fonts/onest-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Onest Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../fonts/onest-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --page: #eef3f4;
+  --surface: #ffffff;
+  --sunken: #e3ebed;
+  --line: #cdd9dc;
+  --ink: #0d2129;
+  --muted: #4b636c;
+  --brand: #0b6f85;
+  --brand-hover: #095a6c;
+  --on-brand: #ffffff;
+  --danger: #b3261e;
+  --danger-soft: #fbe4e2;
+  --control-radius: 0.875rem;
+  --pf-v5-global--FontFamily--text: 'Onest Variable', system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: 'Onest Variable', system-ui, sans-serif;
+}
+
+.pf-v5-theme-dark {
+  --page: #0a161b;
+  --surface: #12232a;
+  --sunken: #0e1c22;
+  --line: #29424b;
+  --ink: #e8f1f3;
+  --muted: #9db3ba;
+  --brand: #4cc3d9;
+  --brand-hover: #74d3e4;
+  --on-brand: #06232b;
+  --danger: #ffb4ab;
+  --danger-soft: #46211e;
+}
+
+.login-pf body {
+  min-height: 100dvh;
+  height: auto;
+  background: var(--page);
+  color: var(--ink);
+  font-family: 'Onest Variable', system-ui, sans-serif;
+}
+
+.pf-v5-c-login {
+  display: block;
+  min-height: 100dvh;
+  padding: 0;
+}
+
+.pf-v5-c-login__container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'header'
+    'main';
+  gap: 0;
+  max-width: none;
+  min-height: 100dvh;
+  padding: 0;
+}
+
+.pf-v5-c-login__header {
+  display: grid;
+  place-items: center;
+  min-height: 13rem;
+  margin: 0;
+  padding: 0;
+  background: #0d2129 url('../img/shanyrak.svg') no-repeat center / clamp(24rem, 130vw, 36rem);
+  position: relative;
+  isolation: isolate;
+}
+
+.pf-v5-c-login__header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0d2129bf;
+}
+
+#kc-header-wrapper {
+  margin: 0;
+  color: #ffffff !important;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 2.5rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.pf-v5-c-login__main {
+  display: block;
+  align-self: center;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header,
+div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+#kc-page-title {
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+
+.pf-v5-c-login__main-header-utilities {
+  width: 9rem;
+  margin: 0;
+}
+
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  padding: 0;
+}
+
+.pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 1.25rem;
+}
+
+.pf-v5-c-form__label-text {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.pf-v5-c-form__label-required {
+  color: var(--danger);
+}
+
+.pf-v5-c-form-control {
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  content: none;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  min-height: calc(3rem - 2px);
+  padding-inline: 1rem;
+  border-radius: calc(var(--control-radius) - 1px);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.pf-v5-c-form-control > select {
+  padding-inline-end: 2.25rem;
+}
+
+.pf-v5-c-form-control > select > option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.pf-v5-c-form-control > input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: inset 0 0 0 100px var(--surface);
+}
+
+.pf-v5-c-form-control > :focus,
+.pf-v5-c-form-control > :focus-visible {
+  outline: none;
+}
+
+.pf-v5-c-form-control:focus-within,
+.pf-v5-c-button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-form-control.pf-m-error {
+  border-color: var(--danger);
+}
+
+.pf-v5-c-helper-text__item-text,
+.pf-v5-c-login__main-footer-band-item {
+  color: var(--muted);
+}
+
+.pf-v5-c-helper-text__item-text.pf-m-error,
+.pf-v5-c-form-control__icon {
+  color: var(--danger);
+}
+
+.pf-v5-c-input-group {
+  position: relative;
+  background: transparent;
+}
+
+.pf-v5-c-input-group__item:has([data-password-toggle]) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+}
+
+.pf-v5-c-input-group__item:has([data-password-toggle]) .pf-v5-c-button {
+  width: 3rem;
+  height: 100%;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--muted);
+}
+
+.pf-v5-c-input-group__item:has([data-password-toggle]) .pf-v5-c-button::after {
+  content: none;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control > input {
+  padding-inline-end: 3rem;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control__utilities {
+  padding-inline-end: 3rem;
+}
+
+input[type='password']::-ms-reveal {
+  display: none;
+}
+
+.pf-v5-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-secondary {
+  min-height: 3rem;
+  border-radius: var(--control-radius);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--brand-hover);
+}
+
+.pf-v5-c-button.pf-m-secondary {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+.pf-v5-c-button.pf-m-secondary::after {
+  content: none;
+}
+
+.pf-v5-c-login a:not(.pf-v5-c-button) {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.pf-v5-c-login__main-footer-band {
+  margin-top: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.pf-v5-c-alert {
+  border: 0;
+  border-radius: var(--control-radius);
+  background: var(--sunken);
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  background: var(--danger-soft);
+}
+
+.pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__title,
+.pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__icon {
+  color: var(--danger);
+}
+
+.pf-v5-c-form-control__utilities {
+  align-items: center;
+  height: 100%;
+  padding-block: 0;
+}
+
+.pf-v5-c-form-control__toggle-icon {
+  padding: 0;
+}
+
+@media (min-width: 64rem) {
+  .pf-v5-c-login__container {
+    grid-template-columns: 50vw minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    grid-template-areas: 'header main';
+  }
+
+  .pf-v5-c-login__header {
+    position: sticky;
+    top: 0;
+    align-content: center;
+    gap: 2.5rem;
+    height: 100dvh;
+    background: #0d2129;
+  }
+
+  .pf-v5-c-login__header::before {
+    position: static;
+    width: 60%;
+    aspect-ratio: 1;
+    background: url('../img/shanyrak.svg') no-repeat center / contain;
+  }
+
+  .pf-v5-c-login__main {
+    padding: 2.5rem;
+  }
+}

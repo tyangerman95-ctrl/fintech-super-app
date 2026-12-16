@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-sun: var(--sun);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+}
+
+:root {
+  color-scheme: light;
+  --page: #eef3f4;
+  --surface: #ffffff;
+  --sunken: #e3ebed;
+  --line: #cdd9dc;
+  --ink: #0d2129;
+  --muted: #4b636c;
+  --brand: #0b6f85;
+  --brand-hover: #095a6c;
+  --on-brand: #ffffff;
+  --brand-soft: #d7ecf0;
+  --sun: #e9a90c;
+  --danger: #b3261e;
+  --danger-soft: #fbe4e2;
+  --success: #1c7445;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0a161b;
+  --surface: #12232a;
+  --sunken: #0e1c22;
+  --line: #29424b;
+  --ink: #e8f1f3;
+  --muted: #9db3ba;
+  --brand: #4cc3d9;
+  --brand-hover: #74d3e4;
+  --on-brand: #06232b;
+  --brand-soft: #173b46;
+  --sun: #f3be3e;
+  --danger: #ffb4ab;
+  --danger-soft: #46211e;
+  --success: #7bd3a0;
+}
+
+@layer base {
+  html {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  label:has(input) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

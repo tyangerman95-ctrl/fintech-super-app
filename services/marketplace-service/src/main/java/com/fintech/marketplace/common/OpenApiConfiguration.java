@@ -1,5 +1,7 @@
 package com.fintech.marketplace.common;
 
+import com.fintech.apidocs.ApiErrorCodes;
+import com.fintech.idempotency.IdempotencyErrorCode;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -15,6 +17,11 @@ import org.springframework.context.annotation.Configuration;
 class OpenApiConfiguration {
 
     private static final String SCHEME = "keycloak";
+
+    @Bean
+    ApiErrorCodes errorCodes() {
+        return ApiErrorCodes.of(ErrorCode.values(), IdempotencyErrorCode.values());
+    }
 
     @Bean
     OpenAPI marketplaceOpenApi(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer) {

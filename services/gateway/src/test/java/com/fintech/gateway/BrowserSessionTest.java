@@ -59,6 +59,24 @@ class BrowserSessionTest extends GatewayIntegrationTest {
     }
 
     @Test
+    void alwaysAsksForThePasswordInTheLanguageOfTheSite() {
+        Map<String, String> kazakh = query(location(browser.get("/oauth2/authorization/keycloak?ui_locales=kk")));
+        Map<String, String> unknown = query(location(browser.get("/oauth2/authorization/keycloak?ui_locales=xx")));
+
+        assertThat(kazakh).containsEntry("prompt", "login").containsEntry("ui_locales", "kk");
+        assertThat(unknown).containsEntry("prompt", "login").doesNotContainKey("ui_locales");
+    }
+
+    @Test
+    void opensTheRegistrationAndNoOtherPrompt() {
+        Map<String, String> registration = query(location(browser.get("/oauth2/authorization/keycloak?prompt=create")));
+        Map<String, String> silent = query(location(browser.get("/oauth2/authorization/keycloak?prompt=none")));
+
+        assertThat(registration).containsEntry("prompt", "create");
+        assertThat(silent).containsEntry("prompt", "login");
+    }
+
+    @Test
     void keepsTokensOnTheServerAndForwardsThemToServices() {
         String token = TestIdentityProvider.userToken(user, FRESH, ALL_SERVICES);
 

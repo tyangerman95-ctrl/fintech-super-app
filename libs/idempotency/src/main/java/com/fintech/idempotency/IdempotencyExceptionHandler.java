@@ -10,6 +10,8 @@ public class IdempotencyExceptionHandler {
 
     @ExceptionHandler(IdempotencyException.class)
     ResponseEntity<ProblemDetail> handle(IdempotencyException e) {
-        return ResponseEntity.status(e.status()).body(ProblemDetail.forStatusAndDetail(e.status(), e.getMessage()));
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(e.status(), e.getMessage());
+        problem.setProperty("code", e.code());
+        return ResponseEntity.status(e.status()).body(problem);
     }
 }

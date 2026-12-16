@@ -9,3 +9,6 @@ load-tests/
 *.md
 .env
 .env.*
+**/node_modules/
+**/dist/
+web/src/shared/api/generated/

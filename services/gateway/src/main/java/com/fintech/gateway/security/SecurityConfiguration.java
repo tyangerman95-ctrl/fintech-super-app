@@ -2,12 +2,14 @@ package com.fintech.gateway.security;
 
 import com.fintech.gateway.session.CsrfCookieWebFilter;
 import com.fintech.gateway.session.SessionTokenWebFilter;
+import com.fintech.gateway.session.SignInRequestResolver;
 import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationResult;
@@ -66,6 +68,7 @@ class SecurityConfiguration {
         return http
                 .authorizeExchange(SecurityConfiguration::accessRules)
                 .oauth2Login(login -> login
+                        .authorizationRequestResolver(new SignInRequestResolver(clientRegistrations))
                         .authenticationSuccessHandler(signedIn())
                         .authenticationFailureHandler(new RedirectServerAuthenticationFailureHandler("/?sign-in=failed")))
                 .logout(logout -> logout
@@ -93,6 +96,9 @@ class SecurityConfiguration {
                 .pathMatchers("/api/bank/**").access(audience("bank-service"))
                 .pathMatchers("/api/notifications/**").access(audience("notification-service"))
                 .pathMatchers("/api/marketplace/**").access(audience("marketplace-service"))
+                .pathMatchers("/api/**", "/actuator/**").denyAll()
+                .pathMatchers(HttpMethod.GET).permitAll()
+                .pathMatchers(HttpMethod.HEAD).permitAll()
                 .anyExchange().denyAll();
     }
 

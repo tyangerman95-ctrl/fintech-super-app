@@ -2,6 +2,7 @@ package com.fintech.marketplace.order;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record OrderResponse(
         UUID id,
@@ -11,7 +12,7 @@ public record OrderResponse(
         long amount,
         String currency,
         OrderView status,
-        String failureReason,
+        @Nullable String failureReason,
         Instant createdAt) {
 
     static OrderResponse from(Order order) {

@@ -98,6 +98,7 @@ services:
       - "8180:8080"
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
+      - ./infra/keycloak-theme:/opt/keycloak/themes/fintech:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 5s
@@ -179,6 +180,19 @@ services:
     volumes:
       - ./demo:/etc/newman:ro
 
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      SIGN_IN_ORIGIN: http://localhost:8180
+    healthcheck:
+      <<: *health
+      start_period: 30s
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+
   gateway:
     <<: *service
     build:
@@ -192,6 +206,8 @@ services:
         condition: service_started
       marketplace-service:
         condition: service_started
+      web:
+        condition: service_healthy
       redis:
         condition: service_healthy
       jaeger:
@@ -201,6 +217,7 @@ services:
       BANK_SERVICE_URL: http://bank-service:8083
       NOTIFICATION_SERVICE_URL: http://notification-service:8084
       MARKETPLACE_SERVICE_URL: http://marketplace-service:8085
+      WEB_URL: http://web:8080
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:-redis-local-password}
       WEB_CLIENT_SECRET: ${WEB_CLIENT_SECRET:-fintech-web-local-secret}

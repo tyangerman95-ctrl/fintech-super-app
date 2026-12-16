@@ -1,0 +1,14 @@
+package com.fintech.marketplace.common;
+
+public enum ErrorCode {
+    INVALID_PAYOUT_ACCOUNT,
+    ORDER_NOT_FOUND,
+    ORDER_NOT_PAID,
+    OUT_OF_STOCK,
+    OWN_PRODUCT,
+    PRODUCT_NOT_FOUND,
+    REQUEST_REJECTED,
+    SELLER_ALREADY_REGISTERED,
+    SELLER_NOT_REGISTERED,
+    SERVICE_UNAVAILABLE
+}

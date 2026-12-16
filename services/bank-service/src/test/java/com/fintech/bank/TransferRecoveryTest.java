@@ -77,6 +77,7 @@ class TransferRecoveryTest extends BankIntegrationTest {
                 UUID.randomUUID().toString());
 
         assertThat(rejected.status()).isEqualTo(422);
+        assertThat(rejected.body().get("code").asString()).isEqualTo("REQUEST_REJECTED");
         assertThat(transferCount(parties.from())).isZero();
     }
 
@@ -90,6 +91,7 @@ class TransferRecoveryTest extends BankIntegrationTest {
         ApiResponse reused = postJson(parties.alice(), "/v1/transfers", request(parties, 600), key);
 
         assertThat(reused.status()).isEqualTo(422);
+        assertThat(reused.body().get("code").asString()).isEqualTo("IDEMPOTENCY_KEY_REUSED");
         PROCESSING.verify(0, postRequestedFor(urlEqualTo("/v1/payments"))
                 .withRequestBody(matchingJsonPath("$.amount", equalTo("600"))));
         jdbc.sql("DELETE FROM transfers WHERE from_account_id = :from").param("from", parties.from()).update();

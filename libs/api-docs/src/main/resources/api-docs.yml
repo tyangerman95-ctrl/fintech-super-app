@@ -1,0 +1,13 @@
+springdoc:
+  model-converters:
+    java-nullable-property-customizer:
+      enabled: true
+  default-produces-media-type: application/json
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+    oauth:
+      client-id: fintech-app
+      use-pkce-with-authorization-code-grant: true
+      scopes: openid

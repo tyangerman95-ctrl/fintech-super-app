@@ -1,0 +1,244 @@
+{
+  "components" : {
+    "schemas" : {
+      "DeliveryResponse" : {
+        "properties" : {
+          "attempts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "channel", "sentAt", "status" ],
+        "type" : "object"
+      },
+      "NotificationPage" : {
+        "properties" : {
+          "nextBefore" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "notifications" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "nextBefore", "notifications" ],
+        "type" : "object"
+      },
+      "NotificationResponse" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "deliveries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryResponse"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "template" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "deliveries", "id", "requestedAt", "template", "title" ],
+        "type" : "object"
+      },
+      "Preferences" : {
+        "properties" : {
+          "channels" : {
+            "items" : {
+              "enum" : [ "PUSH", "SMS", "EMAIL" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "locale" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "channels", "locale" ],
+        "type" : "object"
+      },
+      "PreferencesRequest" : {
+        "properties" : {
+          "channels" : {
+            "items" : {
+              "enum" : [ "PUSH", "SMS", "EMAIL" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "locale" : {
+            "pattern" : "ru|en",
+            "type" : "string"
+          }
+        },
+        "required" : [ "channels", "locale" ],
+        "type" : "object"
+      },
+      "Problem" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "Notification API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/v1/notifications" : {
+      "get" : {
+        "operationId" : "notificationList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/v1/preferences" : {
+      "get" : {
+        "operationId" : "preferenceCurrent",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Preferences"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "preference-controller" ]
+      },
+      "put" : {
+        "operationId" : "preferenceUpdate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreferencesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Preferences"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "preference-controller" ]
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@ abstract class GatewayIntegrationTest {
     static final WireMockServer NOTIFICATIONS = new WireMockServer(wireMockConfig().dynamicPort());
     static final WireMockServer IDENTITY = new WireMockServer(wireMockConfig().dynamicPort());
     static final WireMockServer MARKETPLACE = new WireMockServer(wireMockConfig().dynamicPort());
+    static final WireMockServer WEB = new WireMockServer(wireMockConfig().dynamicPort());
 
     static {
         REDIS.start();
@@ -38,6 +39,7 @@ abstract class GatewayIntegrationTest {
         NOTIFICATIONS.start();
         MARKETPLACE.start();
         IDENTITY.start();
+        WEB.start();
     }
 
     @DynamicPropertySource
@@ -49,6 +51,7 @@ abstract class GatewayIntegrationTest {
         registry.add("BANK_SERVICE_URL", BANK::baseUrl);
         registry.add("NOTIFICATION_SERVICE_URL", NOTIFICATIONS::baseUrl);
         registry.add("MARKETPLACE_SERVICE_URL", MARKETPLACE::baseUrl);
+        registry.add("WEB_URL", WEB::baseUrl);
     }
 
     @LocalServerPort
@@ -60,6 +63,7 @@ abstract class GatewayIntegrationTest {
         NOTIFICATIONS.resetAll();
         MARKETPLACE.resetAll();
         IDENTITY.resetAll();
+        WEB.resetAll();
         MARKETPLACE.stubFor(get(urlEqualTo("/v1/products")).willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")

@@ -7,7 +7,8 @@ public class DependencyRejectedException extends DomainException {
     private final int dependencyStatus;
 
     public DependencyRejectedException(String dependency, int dependencyStatus, String detail) {
-        super(HttpStatus.UNPROCESSABLE_CONTENT, dependency + " rejected the request: " + detail);
+        super(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.REQUEST_REJECTED,
+                dependency + " rejected the request: " + detail);
         this.dependencyStatus = dependencyStatus;
     }
 

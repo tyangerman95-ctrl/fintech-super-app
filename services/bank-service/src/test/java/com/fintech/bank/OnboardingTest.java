@@ -79,7 +79,9 @@ class OnboardingTest extends BankIntegrationTest {
     void bankingRequiresOnboarding() {
         User user = newUser();
 
-        assertThat(getJson(user, "/v1/clients/me").status()).isEqualTo(403);
+        ApiResponse current = getJson(user, "/v1/clients/me");
+        assertThat(current.status()).isEqualTo(403);
+        assertThat(current.body().get("code").asString()).isEqualTo("ONBOARDING_REQUIRED");
         assertThat(getJson(user, "/v1/accounts").status()).isEqualTo(403);
         assertThat(postJson(user, "/v1/accounts", Map.of("currency", CURRENCY)).status()).isEqualTo(403);
     }

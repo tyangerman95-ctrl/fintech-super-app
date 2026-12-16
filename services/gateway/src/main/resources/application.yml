@@ -30,31 +30,36 @@ spring:
           default-filters:
             - RemoveRequestHeader=X-Actor-Id
             - RemoveRequestHeader=Cookie
-            - name: RequestRateLimiter
-              args:
-                key-resolver: "#{@userKeyResolver}"
-                redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:10}
-                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:20}
-                redis-rate-limiter.requestedTokens: 1
           routes:
             - id: bank
               uri: ${BANK_SERVICE_URL:http://localhost:8083}
               predicates:
                 - Path=/api/bank/**
-              filters:
+              filters: &api-filters
                 - StripPrefix=2
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${RATE_LIMIT_REPLENISH_RATE:10}
+                    redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST_CAPACITY:20}
+                    redis-rate-limiter.requestedTokens: 1
             - id: notifications
               uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
               predicates:
                 - Path=/api/notifications/**
-              filters:
-                - StripPrefix=2
+              filters: *api-filters
             - id: marketplace
               uri: ${MARKETPLACE_SERVICE_URL:http://localhost:8085}
               predicates:
                 - Path=/api/marketplace/**
+              filters: *api-filters
+            - id: web
+              uri: ${WEB_URL:http://localhost:5173}
+              order: 100
+              predicates:
+                - Path=/**
               filters:
-                - StripPrefix=2
+                - RemoveRequestHeader=Authorization
 
 server:
   port: 8080

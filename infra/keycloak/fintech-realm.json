@@ -2,6 +2,7 @@
   "realm": "fintech",
   "displayName": "FinTech",
   "enabled": true,
+  "loginTheme": "fintech",
   "sslRequired": "external",
   "internationalizationEnabled": true,
   "supportedLocales": ["ru", "kk", "en"],

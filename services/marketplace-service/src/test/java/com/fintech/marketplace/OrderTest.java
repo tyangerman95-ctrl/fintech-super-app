@@ -208,7 +208,9 @@ class OrderTest extends MarketplaceIntegrationTest {
         assertThat(buy(shop.owner(), productId, 1).status()).isEqualTo(422);
         assertThat(buy(newUser(), UUID.randomUUID(), 1).status()).isEqualTo(404);
         assertThat(buy(newUser(), productId, 0).status()).isEqualTo(400);
-        assertThat(buy(newUser(), productId, 6).status()).isEqualTo(409);
+        ApiResponse outOfStock = buy(newUser(), productId, 6);
+        assertThat(outOfStock.status()).isEqualTo(409);
+        assertThat(outOfStock.text("code")).isEqualTo("OUT_OF_STOCK");
         assertThat(stock(productId)).isEqualTo(5);
         ACQUIRING.verify(0, postRequestedFor(anyUrl()));
     }

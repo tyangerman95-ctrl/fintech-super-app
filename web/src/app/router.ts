@@ -1,0 +1,103 @@
+import type { QueryClient } from '@tanstack/vue-query'
+import {
+  createRouter,
+  type RouteRecordRaw,
+  type Router,
+  type RouterHistory,
+  type RouteLocationNormalized,
+} from 'vue-router'
+import { rememberReturnPath, takeReturnPath } from '@/features/session/returnPath'
+import { sessionQuery } from '@/features/session/session'
+import { rememberSignOutReason } from '@/features/session/signOutReason'
+import type { Messages } from '@/shared/i18n/ru'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title: keyof Messages['pages']
+    public?: boolean
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/welcome',
+    name: 'welcome',
+    component: () => import('@/features/session/WelcomePage.vue'),
+    meta: { title: 'welcome', public: true },
+  },
+  {
+    path: '/unavailable',
+    name: 'unavailable',
+    component: () => import('@/app/UnavailablePage.vue'),
+    meta: { title: 'unavailable', public: true },
+  },
+  {
+    path: '/',
+    component: () => import('@/app/AppShell.vue'),
+    children: [
+      {
+        path: '',
+        name: 'home',
+        component: () => import('@/features/home/HomePage.vue'),
+        meta: { title: 'home' },
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: () => import('@/features/settings/SettingsPage.vue'),
+        meta: { title: 'settings' },
+      },
+      {
+        path: ':path(.*)*',
+        name: 'not-found',
+        component: () => import('@/app/NotFoundPage.vue'),
+        meta: { title: 'notFound' },
+      },
+    ],
+  },
+]
+
+if (import.meta.env.DEV) {
+  routes.unshift({
+    path: '/ui-kit',
+    name: 'ui-kit',
+    component: () => import('@/app/UiKitPage.vue'),
+    meta: { title: 'home', public: true },
+  })
+}
+
+export function createAppRouter(queries: QueryClient, history: RouterHistory): Router {
+  const router = createRouter({ history, routes, scrollBehavior: () => ({ top: 0 }) })
+  router.beforeEach((to) => guard(queries, to))
+  return router
+}
+
+async function guard(queries: QueryClient, to: RouteLocationNormalized) {
+  if (to.name === 'unavailable') {
+    return true
+  }
+  if (to.query['sign-in'] === 'failed') {
+    rememberSignOutReason('failed')
+    return { name: 'welcome' }
+  }
+  let user
+  try {
+    user = await queries.ensureQueryData(sessionQuery)
+  } catch {
+    return to.name === 'welcome' ? true : { name: 'unavailable', query: { from: to.fullPath } }
+  }
+  if (user === null) {
+    if (to.meta.public) {
+      return true
+    }
+    if (to.name !== 'home') {
+      rememberReturnPath(to.fullPath)
+    }
+    return { name: 'welcome' }
+  }
+  if (to.name === 'welcome') {
+    return { name: 'home' }
+  }
+  const returnPath = to.name === 'home' ? takeReturnPath() : null
+  return returnPath ?? true
+}

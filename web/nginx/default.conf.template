@@ -1,0 +1,39 @@
+map $sent_http_content_type $page_security_policy {
+    default "";
+    ~^text/html "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self' ${SIGN_IN_ORIGIN}; frame-ancestors 'none'; base-uri 'none'";
+}
+
+map $uri $cache_policy {
+    default "no-cache";
+    ~^/assets/ "public, max-age=31536000, immutable";
+}
+
+server {
+    listen 8080;
+    server_tokens off;
+    charset utf-8;
+    root /usr/share/nginx/html;
+
+    gzip on;
+    gzip_types text/css text/javascript application/javascript image/svg+xml;
+    gzip_min_length 1024;
+
+    add_header Content-Security-Policy $page_security_policy;
+    add_header Cache-Control $cache_policy;
+    add_header Referrer-Policy "strict-origin-when-cross-origin";
+    add_header Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=()";
+    add_header Cross-Origin-Opener-Policy "same-origin";
+
+    location = /health {
+        access_log off;
+        return 204;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}
