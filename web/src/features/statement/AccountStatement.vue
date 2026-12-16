@@ -21,7 +21,7 @@ const lines = computed(() => data.value?.pages.flatMap((page) => page.lines) ?? 
     <ErrorNote v-if="error" :error="error" :retry="refetch" />
     <ListSkeleton v-else-if="!data" />
     <BaseButton v-if="hasNextPage" variant="secondary" :loading="isFetchingNextPage" @click="fetchNextPage()">
-      {{ t('statement.more') }}
+      {{ t('app.more') }}
     </BaseButton>
   </section>
 </template>

@@ -70,6 +70,20 @@ class ProductRepository {
                 .list();
     }
 
+    List<Product> findPageOfSeller(UUID sellerId, UUID before, int limit) {
+        return jdbc.sql(SELECT + """
+                        WHERE p.seller_id = :sellerId
+                          AND (CAST(:before AS uuid) IS NULL OR p.id < CAST(:before AS uuid))
+                        ORDER BY p.id DESC
+                        LIMIT :limit
+                        """)
+                .param("sellerId", sellerId)
+                .param("before", before)
+                .param("limit", limit)
+                .query(PRODUCT)
+                .list();
+    }
+
     boolean reserve(UUID id, int quantity) {
         return jdbc.sql("UPDATE products SET stock = stock - :quantity WHERE id = :id AND stock >= :quantity")
                 .param("id", id)

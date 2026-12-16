@@ -36,7 +36,7 @@ const items = computed(() => data.value?.pages.flatMap((page) => page.notificati
         :loading="isFetchingNextPage"
         @click="fetchNextPage()"
       >
-        {{ t('notifications.more') }}
+        {{ t('app.more') }}
       </BaseButton>
     </section>
   </div>

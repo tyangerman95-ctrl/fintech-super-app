@@ -17,13 +17,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/v1/products")
 class ProductController {
 
     private final ProductService products;
@@ -36,7 +34,7 @@ class ProductController {
         this.idempotent = idempotent;
     }
 
-    @PostMapping
+    @PostMapping("/v1/products")
     @ResponseStatus(HttpStatus.CREATED)
     Product create(@AuthenticationPrincipal Jwt jwt,
             @RequestHeader(IdempotentExecutor.HEADER) String idempotencyKey,
@@ -47,14 +45,21 @@ class ProductController {
                 () -> products.create(seller, request, new Audit(idempotencyKey, userId)));
     }
 
-    @GetMapping
+    @GetMapping("/v1/products")
     ProductPage page(@RequestParam(required = false) UUID before,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit) {
         return products.page(before, limit);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/v1/products/{id}")
     Product get(@PathVariable UUID id) {
         return products.get(id);
+    }
+
+    @GetMapping("/v1/sellers/me/products")
+    ProductPage ofSeller(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID before,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit) {
+        return products.pageOfSeller(sellers.requireByUser(jwt.getSubject()), before, limit);
     }
 }

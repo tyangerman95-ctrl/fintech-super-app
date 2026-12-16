@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { Bell, House, Send, Settings } from '@lucide/vue'
+import { Bell, House, Send, Settings, ShoppingBag } from '@lucide/vue'
 import { nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
@@ -13,11 +13,16 @@ const route = useRoute()
 const content = useTemplateRef('content')
 
 const sections = [
-  { to: '/', title: 'home', icon: House },
-  { to: '/transfer', title: 'transfer', icon: Send },
-  { to: '/notifications', title: 'notifications', icon: Bell },
-  { to: '/settings', title: 'settings', icon: Settings },
+  { to: '/', title: 'home', icon: House, inside: ['/accounts'] },
+  { to: '/transfer', title: 'transfer', icon: Send, inside: ['/transfer'] },
+  { to: '/market', title: 'market', icon: ShoppingBag, inside: ['/market', '/shop'] },
+  { to: '/notifications', title: 'notifications', icon: Bell, inside: [] },
+  { to: '/settings', title: 'settings', icon: Settings, inside: [] },
 ] as const
+
+function isOpen({ to, inside }: (typeof sections)[number]): boolean {
+  return route.path === to || inside.some((path) => route.path.startsWith(path))
+}
 
 void syncLanguage(useQueryClient())
 
@@ -47,10 +52,11 @@ watch(
         <span class="text-lg font-bold text-ink">FinTech</span>
       </div>
       <ul class="flex md:grid md:gap-1">
-        <li v-for="section in sections" :key="section.to" class="flex-1">
+        <li v-for="section in sections" :key="section.to" class="flex-auto">
           <RouterLink
             :to="section.to"
-            class="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted hover:text-ink aria-[current=page]:text-brand md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-control md:px-3 md:text-base md:aria-[current=page]:bg-brand-soft"
+            :data-open="isOpen(section) || undefined"
+            class="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted hover:text-ink data-open:text-brand md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-control md:px-3 md:text-base md:data-open:bg-brand-soft"
           >
             <component :is="section.icon" class="size-6 md:size-5" aria-hidden="true" />
             {{ t(`pages.${section.title}`) }}

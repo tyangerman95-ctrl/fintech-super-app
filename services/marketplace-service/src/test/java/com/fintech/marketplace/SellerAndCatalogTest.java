@@ -86,6 +86,24 @@ class SellerAndCatalogTest extends MarketplaceIntegrationTest {
         assertThat(getJson(newUser(), "/v1/products/" + UUID.randomUUID()).status()).isEqualTo(404);
     }
 
+    @Test
+    void sellersPageThroughTheirOwnProductsOnly() {
+        Shop shop = openShop();
+        UUID older = addProduct(shop, 1_000, 1);
+        UUID newer = addProduct(shop, 2_000, 1);
+        addProduct(openShop(), 3_000, 1);
+
+        JsonNode first = getJson(shop.owner(), "/v1/sellers/me/products?limit=1").body();
+        JsonNode rest = getJson(shop.owner(), "/v1/sellers/me/products?before=" + first.get("nextBefore").asString())
+                .body();
+
+        assertThat(first.get("products").get(0).get("id").asString()).isEqualTo(newer.toString());
+        assertThat(rest.get("products")).hasSize(1);
+        assertThat(rest.get("products").get(0).get("id").asString()).isEqualTo(older.toString());
+        assertThat(rest.get("nextBefore").isNull()).isTrue();
+        assertThat(getJson(newUser(), "/v1/sellers/me/products").status()).isEqualTo(403);
+    }
+
     private ApiResponse register(UUID payoutAccountId) {
         return postJson(newUser(), "/v1/sellers",
                 Map.of("shopName", "Tea House", "payoutAccountId", payoutAccountId));

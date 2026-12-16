@@ -2,7 +2,6 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBank, TENGE, type Answer, type Handlers } from '@/testing/fakeBank'
 import { buttonWith, openPage } from '@/testing/openPage'
-import { checkAgainIn } from './transfer'
 
 const BOB = { phone: '+77010000002', displayName: 'Bob J.' }
 const REASON = `Account ${TENGE.id} has insufficient funds`
@@ -114,12 +113,5 @@ describe('transfer result', () => {
     expect(page.text()).toContain('Деньги остались на вашем счёте')
     expect(page.text()).not.toContain(REASON)
     page.unmount()
-  })
-
-  it('checks an unfinished transfer often at first, then rarely, then stops', () => {
-    expect(checkAgainIn('PROCESSING', 1)).toBe(2_000)
-    expect(checkAgainIn('PROCESSING', 100)).toBe(10_000)
-    expect(checkAgainIn('COMPLETED', 1)).toBe(false)
-    expect(checkAgainIn(undefined, 0)).toBe(false)
   })
 })

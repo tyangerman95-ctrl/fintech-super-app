@@ -1,31 +1,20 @@
-import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQueries } from '@tanstack/vue-query'
+import { queryOptions, useInfiniteQuery, useQueries } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { answerOf, bank } from '@/shared/api/client'
 import type { components } from '@/shared/api/generated/bank'
+import { pagesOf, type PageRequest } from '@/shared/api/pages'
 
 export type StatementLine = components['schemas']['StatementLineResponse']
 
-const PAGE_SIZE = 20
 const LATEST_COUNT = 5
 
-function readStatement(accountId: string, limit: number, before?: string) {
-  return answerOf(
-    bank.GET('/v1/accounts/{accountId}/statement', {
-      params: { path: { accountId }, query: before === undefined ? { limit } : { limit, before } },
-    }),
-  )
+function readStatement(accountId: string, query: PageRequest) {
+  return answerOf(bank.GET('/v1/accounts/{accountId}/statement', { params: { path: { accountId }, query } }))
 }
 
 export function useStatement(accountId: () => string) {
   return useInfiniteQuery(
-    computed(() =>
-      infiniteQueryOptions({
-        queryKey: ['statement', accountId()],
-        queryFn: ({ pageParam }) => readStatement(accountId(), PAGE_SIZE, pageParam),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (page) => page.nextBefore ?? undefined,
-      }),
-    ),
+    computed(() => pagesOf(['statement', accountId()], (query) => readStatement(accountId(), query))),
   )
 }
 
@@ -35,7 +24,7 @@ export function useLatestLines(accountIds: () => string[]) {
       accountIds().map((accountId) =>
         queryOptions({
           queryKey: ['statement', accountId, 'latest'],
-          queryFn: () => readStatement(accountId, LATEST_COUNT),
+          queryFn: () => readStatement(accountId, { limit: LATEST_COUNT }),
         }),
       ),
     ),

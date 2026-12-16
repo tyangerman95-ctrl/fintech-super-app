@@ -34,6 +34,10 @@ public class ProductService {
         return ProductPage.of(products.findPage(before, limit), limit);
     }
 
+    public ProductPage pageOfSeller(Seller seller, UUID before, int limit) {
+        return ProductPage.of(products.findPageOfSeller(seller.id(), before, limit), limit);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void reserve(UUID id, int quantity) {
         if (!products.reserve(id, quantity)) {
