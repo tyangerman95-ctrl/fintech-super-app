@@ -1,8 +1,11 @@
+import type { components as Assistant } from './generated/assistant'
 import type { components as Bank } from './generated/bank'
 import type { components as Marketplace } from './generated/marketplace'
 
 export type ErrorCode =
-  NonNullable<Bank['schemas']['Problem']['code']> | NonNullable<Marketplace['schemas']['Problem']['code']>
+  | NonNullable<Assistant['schemas']['Problem']['code']>
+  | NonNullable<Bank['schemas']['Problem']['code']>
+  | NonNullable<Marketplace['schemas']['Problem']['code']>
 
 export class ApiError extends Error {
   constructor(

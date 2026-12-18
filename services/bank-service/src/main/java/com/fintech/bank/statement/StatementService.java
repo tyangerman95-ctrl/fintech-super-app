@@ -10,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class StatementService {
 
-    private static final int TOP_COUNTERPARTIES = 5;
-
     private final StatementRepository statements;
 
     StatementService(StatementRepository statements) {
@@ -27,11 +25,11 @@ class StatementService {
     }
 
     @Transactional(transactionManager = ReadDataSourceConfiguration.TRANSACTION_MANAGER, readOnly = true)
-    StatementSummary summary(String userId, UUID accountId, Instant from, Instant to) {
+    StatementSummary summary(String userId, UUID accountId, Instant from, Instant to, int counterparties) {
         requireOwner(userId, accountId);
         return new StatementSummary(accountId, from, to, statements.currencyOf(accountId),
                 statements.totalsByType(accountId, from, to),
-                statements.topCounterparties(accountId, from, to, TOP_COUNTERPARTIES));
+                statements.topCounterparties(accountId, from, to, counterparties));
     }
 
     private void requireOwner(String userId, UUID accountId) {

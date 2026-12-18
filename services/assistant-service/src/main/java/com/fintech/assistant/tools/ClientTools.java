@@ -1,5 +1,6 @@
 package com.fintech.assistant.tools;
 
+import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.summingLong;
 
@@ -8,6 +9,8 @@ import com.fintech.assistant.bank.BankAccount;
 import com.fintech.assistant.bank.BankClient;
 import com.fintech.assistant.bank.StatementLine;
 import com.fintech.assistant.bank.StatementSummary;
+import com.fintech.assistant.bank.StatementSummary.CounterpartyTotal;
+import com.fintech.assistant.common.Timestamps;
 import com.fintech.assistant.marketplace.MarketplaceClient;
 import com.fintech.assistant.marketplace.MarketplaceOrder;
 import com.fintech.assistant.model.ModelTool;
@@ -35,6 +38,10 @@ public class ClientTools {
 
     private static final int MAX_OPERATIONS = 20;
     private static final int MAX_ORDERS = 20;
+    private static final String SENT = "TRANSFER_OUT";
+    private static final String RECEIVED = "TRANSFER_IN";
+    private static final String WRONG_PERIOD =
+            "from and to must be dates like 2026-12-31, and from must not be after to";
     private static final DateTimeFormatter LOCAL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
 
     private final BankClient bank;
@@ -67,6 +74,14 @@ public class ClientTools {
                         amounts on that account. Use it for every question about sums, \
                         counts or comparisons. Both dates are included, format yyyy-MM-dd.""",
                         PeriodInput.class, input -> periodTotals(user, aliases, input)),
+                tool("personTotals", """
+                        Exact sum of transfers between the client and one person, over all accounts: moneyOut was sent \
+                        to the person, moneyIn was received from them. Use it when the question has a person such as \
+                        person-2; for two people call it twice. person is written as person-2. Dates are included, \
+                        format yyyy-MM-dd; leave both out when the client names no period, then the sum is for the \
+                        whole time. peopleWithThisName above 1 means that different people have this name and are \
+                        counted together: tell the client.""",
+                        PersonInput.class, input -> personTotals(user, aliases, input)),
                 tool("orders", """
                         The latest marketplace orders of the client, newest first, at most 20. Orders are paid \
                         by card, not from the bank accounts. Statuses: PROCESSING - payment is being made; \
@@ -102,7 +117,7 @@ public class ClientTools {
     private Object periodTotals(UserAccess user, Aliases aliases, PeriodInput input) {
         Period period = period(input);
         if (period == null) {
-            return new InvalidInput("from and to must be dates like 2026-12-31, and from must not be after to");
+            return new InvalidInput(WRONG_PERIOD);
         }
         List<AccountSummary> summaries = bank.accounts(user).stream()
                 .map(account -> new AccountSummary(alias(account, aliases),
@@ -111,6 +126,44 @@ public class ClientTools {
         return new Totals(input.from(), input.to(),
                 new AllAccounts(sum(summaries, "CREDIT"), sum(summaries, "DEBIT")),
                 summaries.stream().map(entry -> totals(entry.account(), entry.summary(), aliases)).toList());
+    }
+
+    private Object personTotals(UserAccess user, Aliases aliases, PersonInput input) {
+        String name = input == null || input.person() == null ? null
+                : aliases.values().get(input.person().strip().toLowerCase(Locale.ROOT));
+        if (name == null) {
+            return new InvalidInput("person must be written as in the question or in another result, like person-1");
+        }
+        boolean wholeTime = input.from() == null && input.to() == null;
+        Period period = wholeTime ? new Period(Instant.EPOCH, Timestamps.now())
+                : period(new PeriodInput(input.from(), input.to()));
+        if (period == null) {
+            return new InvalidInput(WRONG_PERIOD);
+        }
+        List<StatementSummary> summaries = bank.accounts(user).stream()
+                .map(account -> bank.summaryWithEverybody(user, account.id(), period.start(), period.end()))
+                .map(summary -> summary.onlyWith(name))
+                .toList();
+        long namesakes = summaries.stream()
+                .flatMap(summary -> summary.topCounterparties().stream()
+                        .collect(groupingBy(CounterpartyTotal::type, counting())).values().stream())
+                .max(Comparator.naturalOrder()).orElse(0L);
+        return new PersonTotals(input.person(), wholeTime ? "whole time" : input.from() + " - " + input.to(),
+                transfers(summaries, SENT), transfers(summaries, RECEIVED), namesakes);
+    }
+
+    private static Transfers transfers(List<StatementSummary> summaries, String type) {
+        Map<String, Long> sums = new TreeMap<>();
+        long count = 0;
+        for (StatementSummary summary : summaries) {
+            for (CounterpartyTotal total : summary.topCounterparties()) {
+                if (type.equals(total.type())) {
+                    sums.merge(summary.currency(), total.amount(), Math::addExact);
+                    count += total.count();
+                }
+            }
+        }
+        return new Transfers(amounts(sums), count);
     }
 
     private Object orders(UserAccess user, Aliases aliases) {
@@ -201,6 +254,16 @@ public class ClientTools {
     }
 
     record PeriodInput(String from, String to) {
+    }
+
+    record PersonInput(String person, @Nullable String from, @Nullable String to) {
+    }
+
+    private record PersonTotals(String person, String period, Transfers moneyOut, Transfers moneyIn,
+            long peopleWithThisName) {
+    }
+
+    private record Transfers(List<String> amounts, long count) {
     }
 
     private record InvalidInput(String error) {

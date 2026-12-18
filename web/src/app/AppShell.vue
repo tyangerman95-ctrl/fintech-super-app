@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { Bell, House, Send, Settings, ShoppingBag } from '@lucide/vue'
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { Bell, House, MessageCircleQuestionMark, Send, Settings, ShoppingBag } from '@lucide/vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useAssistantStatus } from '@/features/assistant/assistant'
 import IdleGuard from '@/features/session/IdleGuard.vue'
 import { syncLanguage } from '@/features/settings/languageSync'
 import ShanyrakMark from '@/shared/ui/ShanyrakMark.vue'
@@ -12,13 +13,20 @@ const { t } = useI18n()
 const route = useRoute()
 const content = useTemplateRef('content')
 
+const { data: assistant } = useAssistantStatus()
+
 const sections = [
   { to: '/', title: 'home', icon: House, inside: ['/accounts'] },
   { to: '/transfer', title: 'transfer', icon: Send, inside: ['/transfer'] },
   { to: '/market', title: 'market', icon: ShoppingBag, inside: ['/market', '/shop'] },
+  { to: '/assistant', title: 'assistant', icon: MessageCircleQuestionMark, inside: [] },
   { to: '/notifications', title: 'notifications', icon: Bell, inside: [] },
   { to: '/settings', title: 'settings', icon: Settings, inside: [] },
 ] as const
+
+const available = computed(() =>
+  sections.filter(({ title }) => title !== 'assistant' || assistant.value?.enabled),
+)
 
 function isOpen({ to, inside }: (typeof sections)[number]): boolean {
   return route.path === to || inside.some((path) => route.path.startsWith(path))
@@ -52,7 +60,12 @@ watch(
         <span class="text-lg font-bold text-ink">FinTech</span>
       </div>
       <ul class="flex md:grid md:gap-1">
-        <li v-for="section in sections" :key="section.to" class="flex-auto">
+        <li
+          v-for="section in available"
+          :key="section.to"
+          class="flex-auto"
+          :class="{ 'max-md:hidden': section.title === 'assistant' }"
+        >
           <RouterLink
             :to="section.to"
             :data-open="isOpen(section) || undefined"

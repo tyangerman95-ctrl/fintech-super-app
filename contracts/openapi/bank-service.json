@@ -534,6 +534,17 @@
             "format" : "date-time",
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "counterparties",
+          "required" : false,
+          "schema" : {
+            "default" : 5,
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {

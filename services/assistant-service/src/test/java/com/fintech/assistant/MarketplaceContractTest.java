@@ -59,6 +59,6 @@ class MarketplaceContractTest extends AssistantIntegrationTest {
         geminiAnswers(functionCall("orders", "{}"), text("Оплачен"));
 
         assertThat(ask(newUser(), "Что с заказом?").answer()).isEqualTo("Оплачен");
-        assertThat(functionResult(1).get("orders").get(0).get("amount").asString()).isEqualTo("24000.00 KZT");
+        assertThat(functionResult(1).get("orders").get(0).get("amount").asString()).isEqualTo("24 000 ₸");
     }
 }

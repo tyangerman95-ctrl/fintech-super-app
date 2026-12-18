@@ -1,13 +1,16 @@
 package com.fintech.assistant.conversation;
 
 import com.fintech.assistant.access.TokenExchange;
+import com.fintech.assistant.access.UserAccess;
 import com.fintech.assistant.common.DomainException;
 import com.fintech.assistant.conversation.QuestionLog.Started;
 import com.fintech.assistant.model.AssistantModel;
 import com.fintech.assistant.model.AssistantModel.Turn;
 import com.fintech.assistant.model.AssistantUnavailableException;
 import com.fintech.assistant.privacy.Aliases;
+import com.fintech.assistant.privacy.PeopleNames;
 import com.fintech.assistant.privacy.PersonalData;
+import com.fintech.assistant.tools.ClientPeople;
 import com.fintech.assistant.tools.ClientTools;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -28,16 +31,18 @@ class ConversationService {
     private final AssistantModel model;
     private final Instructions instructions;
     private final ClientTools tools;
+    private final ClientPeople people;
     private final TokenExchange tokens;
     private final ConversationProperties properties;
     private final MeterRegistry meters;
 
     ConversationService(QuestionLog questions, AssistantModel model, Instructions instructions, ClientTools tools,
-            TokenExchange tokens, ConversationProperties properties, MeterRegistry meters) {
+            ClientPeople people, TokenExchange tokens, ConversationProperties properties, MeterRegistry meters) {
         this.questions = questions;
         this.model = model;
         this.instructions = instructions;
         this.tools = tools;
+        this.people = people;
         this.tokens = tokens;
         this.properties = properties;
         this.meters = meters;
@@ -66,12 +71,14 @@ class ConversationService {
         requireEnabledModel();
         Aliases aliases = new Aliases();
         List<Turn> history = history(user.getSubject(), aliases);
-        String text = PersonalData.mask(question, aliases);
-        Started started = questions.start(user.getSubject(), idempotencyKey, text, aliases);
+        String masked = PersonalData.mask(question, aliases);
+        Started started = questions.start(user.getSubject(), idempotencyKey, question, masked, aliases);
         Timer.Sample timer = Timer.start(meters);
         String outcome = "ERROR";
         try {
-            String answer = answer(user, request, history, text, aliases);
+            UserAccess access = tokens.onBehalfOf(user);
+            String text = PeopleNames.mask(masked, people.namesKnownTo(access), aliases);
+            String answer = answer(access, request, history, text, aliases);
             outcome = "ANSWERED";
             return questions.finish(started, text, answer, aliases).revealed();
         } catch (DomainException e) {
@@ -100,9 +107,9 @@ class ConversationService {
         }
     }
 
-    private String answer(Jwt user, AskRequest request, List<Turn> history, String text, Aliases aliases) {
+    private String answer(UserAccess access, AskRequest request, List<Turn> history, String text, Aliases aliases) {
         return model.answer(instructions.in(request.language()), history, text,
-                tools.of(tokens.onBehalfOf(user), aliases));
+                tools.of(access, aliases));
     }
 
     private List<Turn> history(String userId, Aliases aliases) {

@@ -38,20 +38,21 @@ class QuestionLog {
     }
 
     @Transactional
-    Started start(String userId, String idempotencyKey, String text, Aliases aliases) {
+    Started start(String userId, String idempotencyKey, String original, String text, Aliases aliases) {
         Instant now = Timestamps.now();
-        Claim claim = questions.claim(Ids.newId(), userId, idempotencyKey, text, aliases.values(), now,
-                now.minus(properties.answerLease())).orElseThrow(QuestionInProgressException::new);
+        Claim claim = questions.claim(Ids.newId(), userId, idempotencyKey, original, text,
+                aliases.values(), now, now.minus(properties.answerLease())).orElseThrow(QuestionInProgressException::new);
         LocalDate day = today();
         if (!usage.take(userId, day, properties.dailyLimit())) {
             throw new DailyLimitReachedException();
         }
-        return new Started(claim, userId, day);
+        return new Started(claim, userId, day, original);
     }
 
     Question finish(Started started, String text, String answer, Aliases aliases) {
-        questions.saveAnswer(started.claim(), answer, aliases.values(), Timestamps.now());
-        return new Question(started.claim().id(), text, answer, aliases.values(), started.claim().askedAt());
+        questions.saveAnswer(started.claim(), text, answer, aliases.values(), Timestamps.now());
+        return new Question(started.claim().id(), started.original(), text, answer, aliases.values(),
+                started.claim().askedAt());
     }
 
     @Transactional
@@ -69,6 +70,6 @@ class QuestionLog {
         return LocalDate.now(properties.timeZone());
     }
 
-    record Started(Claim claim, String userId, LocalDate day) {
+    record Started(Claim claim, String userId, LocalDate day, String original) {
     }
 }

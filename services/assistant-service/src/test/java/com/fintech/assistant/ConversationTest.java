@@ -3,6 +3,7 @@ package com.fintech.assistant;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -29,8 +30,8 @@ class ConversationTest extends AssistantIntegrationTest {
         assertThat(answered.answer()).isEqualTo("На счёте •• AB12 доступно 12 000 ₸");
         JsonNode account = functionResult(1).get("accounts").get(0);
         assertThat(account.get("account").asString()).isEqualTo("account-1");
-        assertThat(account.get("balance").asString()).isEqualTo("12500.50 KZT");
-        assertThat(account.get("availableBalance").asString()).isEqualTo("12000.00 KZT");
+        assertThat(account.get("balance").asString()).isEqualTo("12 500,50 ₸");
+        assertThat(account.get("availableBalance").asString()).isEqualTo("12 000 ₸");
         assertThat(sentToGemini().get(1)).contains("\"thoughtSignature\":\"c2lnbmF0dXJl\"");
         assertThat(sentToGemini().getFirst()).contains("Answer in Russian", "Asia/Almaty");
     }
@@ -54,9 +55,10 @@ class ConversationTest extends AssistantIntegrationTest {
         assertThat(answered.answer()).isEqualTo("Вы перевели 9 000 ₸, больше всего Bob B.");
         BANK.verify(getRequestedFor(urlPathEqualTo(STATEMENT + "/summary"))
                 .withQueryParam("from", equalTo("2026-11-30T19:00:00Z"))
-                .withQueryParam("to", equalTo("2026-12-31T19:00:00Z")));
+                .withQueryParam("to", equalTo("2026-12-31T19:00:00Z"))
+                .withQueryParam("counterparties", equalTo("5")));
         JsonNode account = functionResult(1).get("accounts").get(0);
-        assertThat(account.get("byType").get(0).get("amount").asString()).isEqualTo("9000.00 KZT");
+        assertThat(account.get("byType").get(0).get("amount").asString()).isEqualTo("9 000 ₸");
         assertThat(account.get("byType").get(0).get("direction").asString()).isEqualTo("OUT");
         assertThat(account.get("topPeople")).extracting(person -> person.get("person").asString())
                 .containsExactly("person-1", "person-2");
@@ -81,11 +83,11 @@ class ConversationTest extends AssistantIntegrationTest {
         ask(alice, "Сколько всего?");
 
         assertThat(functionResult(1).get("totalAvailable")).extracting(JsonNode::asString)
-                .containsExactly("3.50 KZT", "7.00 USD");
+                .containsExactly("3,50 ₸", "7 $");
         JsonNode allAccounts = functionResult(2).get("allAccounts");
         assertThat(allAccounts.get("moneyIn")).extracting(JsonNode::asString)
-                .containsExactly("10.50 KZT", "7.00 USD");
-        assertThat(allAccounts.get("moneyOut")).extracting(JsonNode::asString).containsExactly("3.25 KZT");
+                .containsExactly("10,50 ₸", "7 $");
+        assertThat(allAccounts.get("moneyOut")).extracting(JsonNode::asString).containsExactly("3,25 ₸");
     }
 
     @Test
@@ -105,7 +107,7 @@ class ConversationTest extends AssistantIntegrationTest {
 
         JsonNode operations = functionResult(1).get("operations");
         assertThat(operations).extracting(operation -> operation.get("amount").asString())
-                .containsExactly("1.00 KZT", "3.00 KZT");
+                .containsExactly("1 ₸", "3 ₸");
         assertThat(operations.get(0).get("time").asString()).isEqualTo("2026-12-02 01:30");
         assertThat(operations.get(0).get("person").asString()).isEqualTo("person-1");
     }
@@ -124,7 +126,7 @@ class ConversationTest extends AssistantIntegrationTest {
         JsonNode order = functionResult(1).get("orders").get(0);
         assertThat(order.get("product").asString()).isEqualTo("Чайник, звоните phone-1");
         assertThat(order.get("quantity").asInt()).isEqualTo(2);
-        assertThat(order.get("amount").asString()).isEqualTo("24000.00 KZT");
+        assertThat(order.get("amount").asString()).isEqualTo("24 000 ₸");
         assertThat(order.get("status").asString()).isEqualTo("PAID");
         assertThat(order.get("orderedAt").asString()).isEqualTo("2026-12-05 15:00");
     }
@@ -149,6 +151,51 @@ class ConversationTest extends AssistantIntegrationTest {
                 .doesNotContain("Bob", "777 123", "4400", "900101300123", "mail.kz", "AB12", ACCOUNT.toString(),
                         alice.id(), alice.token(), "bank-service-token"));
         assertThat(sentToGemini().getLast()).contains("А person-1 это кто?", "person-1 получил 1 ₸");
+    }
+
+    @Test
+    void recognisesAPersonTheClientAlreadyDealtWith() {
+        User alice = newUser();
+        UUID second = UUID.randomUUID();
+        stubBank(alice, "/v1/accounts", """
+                [{"id":"%s","currency":"KZT","balance":1,"availableBalance":1},
+                 {"id":"%s","currency":"KZT","balance":1,"availableBalance":1}]""".formatted(ACCOUNT, second));
+        stubPeople(alice, ACCOUNT, person("TRANSFER_OUT", "Carol C.", 900, 1), person("TRANSFER_OUT", "Bob B.", 500, 2),
+                person("TRANSFER_OUT", "Bob B.", 100, 1), person("TRANSFER_IN", "Bob B.", 70, 1));
+        stubPeople(alice, second, person("TRANSFER_OUT", "Bob B.", 50, 4));
+        geminiAnswers(functionCall("personTotals", "{\"person\":\"person-1\"}"),
+                functionCall("personTotals",
+                        "{\"person\":\"person-1\",\"from\":\"2026-12-01\",\"to\":\"2026-12-31\"}"),
+                text("Вы перевели person-1 6,50 ₸"));
+
+        ApiResponse answered = ask(alice, "сколько я перевел бобу");
+
+        assertThat(answered.body().get("text").asString()).isEqualTo("сколько я перевел бобу");
+        assertThat(answered.answer()).isEqualTo("Вы перевели Bob B. 6,50 ₸");
+        assertThat(getJson(alice, "/v1/questions").body().get("questions").get(0).get("text").asString())
+                .isEqualTo("сколько я перевел бобу");
+        assertThat(sentToGemini().getFirst()).contains("сколько я перевел person-1");
+        assertThat(sentToGemini()).allSatisfy(request -> assertThat(request).doesNotContain("бобу", "Bob", "Carol"));
+        JsonNode totals = functionResult(1);
+        assertThat(totals.get("period").asString()).isEqualTo("whole time");
+        assertThat(totals.get("moneyOut").toString()).isEqualTo("{\"amounts\":[\"6,50 ₸\"],\"count\":7}");
+        assertThat(totals.get("moneyIn").toString()).isEqualTo("{\"amounts\":[\"0,70 ₸\"],\"count\":1}");
+        assertThat(totals.get("peopleWithThisName").asInt()).isEqualTo(2);
+        BANK.verify(2, getRequestedFor(urlPathMatching("/v1/accounts/.+/statement/summary"))
+                .withQueryParam("from", equalTo("2026-11-30T19:00:00Z"))
+                .withQueryParam("to", equalTo("2026-12-31T19:00:00Z"))
+                .withQueryParam("counterparties", equalTo("1000")));
+    }
+
+    @Test
+    void refusesToCountAnUnknownPerson() {
+        User alice = newUser();
+        stubOneAccount(alice);
+        stubPeople(alice, ACCOUNT, person("TRANSFER_OUT", "Carol C.", 900, 1));
+        geminiAnswers(functionCall("personTotals", "{\"person\":\"Боб\"}"), text("Не нашёл такого имени"));
+
+        assertThat(ask(alice, "сколько я перевел бобу").answer()).isEqualTo("Не нашёл такого имени");
+        assertThat(functionResult(1).get("error").asString()).contains("person-1");
     }
 
     @Test
@@ -248,6 +295,18 @@ class ConversationTest extends AssistantIntegrationTest {
                 {"accountId":"%s","from":"2026-11-30T19:00:00Z","to":"2026-12-31T19:00:00Z","currency":"%s",
                  "totals":[%s],"topCounterparties":[]}
                 """.formatted(account, currency, String.join(",", totals)));
+    }
+
+    private static void stubPeople(User user, UUID account, String... people) {
+        stubBank(user, "/v1/accounts/" + account + "/statement/summary", """
+                {"accountId":"%s","from":"2025-12-31T19:00:00Z","to":"2026-12-31T19:00:00Z","currency":"KZT",
+                 "totals":[],"topCounterparties":[%s]}
+                """.formatted(account, String.join(",", people)));
+    }
+
+    private static String person(String type, String name, long amount, long count) {
+        return "{\"type\":\"%s\",\"counterpartyName\":\"%s\",\"amount\":%d,\"count\":%d}"
+                .formatted(type, name, amount, count);
     }
 
     private static String total(String type, String direction, long amount) {

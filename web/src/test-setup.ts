@@ -6,3 +6,5 @@ window.matchMedia = (query) =>
     addListener: () => undefined,
     removeListener: () => undefined,
   })
+
+Element.prototype.scrollIntoView = () => undefined

@@ -27,20 +27,22 @@ class QuestionRepository {
         this.json = json;
         this.question = (rs, rowNum) -> new Question(
                 rs.getObject("id", UUID.class),
+                rs.getString("original_text"),
                 rs.getString("text"),
                 rs.getString("answer"),
                 json.readValue(rs.getString("aliases"), ALIASES),
                 Timestamps.fromDatabase(rs, "asked_at"));
     }
 
-    Optional<Claim> claim(UUID newId, String userId, String idempotencyKey, String text, Map<String, String> aliases,
-            Instant now, Instant staleBefore) {
+    Optional<Claim> claim(UUID newId, String userId, String idempotencyKey, String original, String text,
+            Map<String, String> aliases, Instant now, Instant staleBefore) {
         return jdbc.sql("""
-                        INSERT INTO questions AS q (id, user_id, idempotency_key, text, aliases, status, attempt,
-                                                    asked_at, started_at)
-                        VALUES (:id, :userId, :key, :text, CAST(:aliases AS jsonb), 'ANSWERING', 1, :now, :now)
+                        INSERT INTO questions AS q (id, user_id, idempotency_key, original_text, text, aliases, status,
+                                                    attempt, asked_at, started_at)
+                        VALUES (:id, :userId, :key, :original, :text, CAST(:aliases AS jsonb), 'ANSWERING', 1, :now, :now)
                         ON CONFLICT (user_id, idempotency_key) DO UPDATE
-                        SET text = excluded.text, aliases = excluded.aliases, status = 'ANSWERING',
+                        SET original_text = excluded.original_text, text = excluded.text, aliases = excluded.aliases,
+                            status = 'ANSWERING',
                             attempt = q.attempt + 1, started_at = excluded.started_at
                         WHERE q.status = 'FAILED' OR (q.status = 'ANSWERING' AND q.started_at < :staleBefore)
                         RETURNING q.id, q.attempt, q.asked_at
@@ -48,6 +50,7 @@ class QuestionRepository {
                 .param("id", newId)
                 .param("userId", userId)
                 .param("key", idempotencyKey)
+                .param("original", original)
                 .param("text", text)
                 .param("aliases", json.writeValueAsString(aliases))
                 .param("now", Timestamps.toDatabase(now))
@@ -59,7 +62,7 @@ class QuestionRepository {
 
     Optional<Question> findAnswered(String userId, String idempotencyKey) {
         return jdbc.sql("""
-                        SELECT id, text, answer, aliases, asked_at
+                        SELECT id, original_text, text, answer, aliases, asked_at
                         FROM questions
                         WHERE user_id = :userId AND idempotency_key = :key AND status = 'ANSWERED'
                         """)
@@ -71,7 +74,7 @@ class QuestionRepository {
 
     List<Question> findAnswered(String userId, UUID before, int limit) {
         return jdbc.sql("""
-                        SELECT id, text, answer, aliases, asked_at
+                        SELECT id, original_text, text, answer, aliases, asked_at
                         FROM questions
                         WHERE user_id = :userId AND status = 'ANSWERED'
                           AND (CAST(:before AS uuid) IS NULL OR id < CAST(:before AS uuid))
@@ -85,12 +88,14 @@ class QuestionRepository {
                 .list();
     }
 
-    boolean saveAnswer(Claim claim, String answer, Map<String, String> aliases, Instant now) {
+    boolean saveAnswer(Claim claim, String text, String answer, Map<String, String> aliases, Instant now) {
         return jdbc.sql("""
                         UPDATE questions
-                        SET status = 'ANSWERED', answer = :answer, aliases = CAST(:aliases AS jsonb), answered_at = :now
+                        SET status = 'ANSWERED', text = :text, answer = :answer, aliases = CAST(:aliases AS jsonb),
+                            answered_at = :now
                         WHERE id = :id AND attempt = :attempt AND status = 'ANSWERING'
                         """)
+                .param("text", text)
                 .param("answer", answer)
                 .param("aliases", json.writeValueAsString(aliases))
                 .param("now", Timestamps.toDatabase(now))

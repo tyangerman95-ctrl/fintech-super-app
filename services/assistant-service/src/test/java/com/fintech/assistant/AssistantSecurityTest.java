@@ -31,9 +31,9 @@ class AssistantSecurityTest extends AssistantIntegrationTest {
 
         assertThat(spoofed.answer()).isEqualTo("Нет счетов");
         assertThat(functionResult(1).toString()).isEqualTo("{\"totalAvailable\":[],\"accounts\":[]}");
-        BANK.verify(1, getRequestedFor(anyUrl()).withHeader(HttpHeaders.AUTHORIZATION,
+        BANK.verify(2, getRequestedFor(anyUrl()).withHeader(HttpHeaders.AUTHORIZATION,
                 equalTo("Bearer " + exchanged(bob, "bank-service"))));
-        BANK.verify(1, getRequestedFor(anyUrl()));
+        BANK.verify(2, getRequestedFor(anyUrl()));
     }
 
     @Test

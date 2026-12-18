@@ -20,7 +20,7 @@ docker compose up -d --build --wait
 
 The command returns when every service is healthy. The first run downloads images and dependencies, so it takes several minutes.
 
-Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. In the web client you become a client of the bank, open accounts, top them up, send money by phone number, and see the history and the notifications. In the market you buy with a test card, confirm the receipt or get a refund, or open your own shop and sell. The client speaks Russian, Kazakh and English.
+Open http://localhost:8080 and sign in as `alice` or `bob`, or register. Their local passwords are in `infra/keycloak/fintech-realm.json`. In the web client you become a client of the bank, open accounts, top them up, send money by phone number, and see the history and the notifications. In the market you buy with a test card, confirm the receipt or get a refund, or open your own shop and sell. The assistant answers questions such as "How much went out this month?". The client speaks Russian, Kazakh and English.
 
 Then run the demo:
 
@@ -164,7 +164,7 @@ sequenceDiagram
     S-->>Alice: You transferred 9 000 ₸, mostly to Bob B.
 ```
 
-The model has no access to anything. It can only ask for one of four functions, and all of them read. The bank counts the sums.
+The model has no access to anything. It can only ask for one of five functions, and all of them read. The bank counts the sums.
 
 ## What to look at
 
@@ -287,7 +287,7 @@ The code is written so that the move is mostly infrastructure and configuration.
 
 - Opening an account and the simulated top-up still call the ledger inside a database transaction. They are rare operations, and they should follow the transfer pattern.
 - Phone numbers are not verified.
-- On the free tier Google may read the requests to Gemini. They carry no personal data, but a real bank would need a paid plan or its own model.
+- On the free tier Google may read the requests to Gemini. Accounts, phones, cards and the names of people the client has exchanged transfers with are hidden; any other name typed in a question is sent as it is. A real bank would need a paid plan or its own model.
 - The marketplace has no cart, delivery, partial refunds or commission.
 - The money that the acquirer owes the marketplace is tracked, but its transfer to a bank account is not modelled.
 

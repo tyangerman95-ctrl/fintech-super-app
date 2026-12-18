@@ -122,6 +122,9 @@ class StatementTest extends BankIntegrationTest {
                 [{"type":"TRANSFER_OUT","counterpartyName":"Bob B.","amount":5000,"count":2},\
                 {"type":"TRANSFER_OUT","counterpartyName":"Carol C.","amount":4000,"count":1},\
                 {"type":"TRANSFER_IN","counterpartyName":"Carol C.","amount":700,"count":1}]""");
+        assertThat(getJson(alice, december(account) + "&counterparties=1").body().get("topCounterparties"))
+                .extracting(total -> total.get("counterpartyName").asString()).containsExactly("Bob B.", "Carol C.");
+        assertThat(getJson(alice, december(account) + "&counterparties=1001").status()).isEqualTo(400);
         assertThat(getJson(bob, december(account)).status()).isEqualTo(404);
         assertThat(getJson(alice, "/v1/accounts/" + account + "/statement/summary").status()).isEqualTo(400);
     }

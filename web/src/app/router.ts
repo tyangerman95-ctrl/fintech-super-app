@@ -134,6 +134,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'shopOrders' },
       },
       {
+        path: 'assistant',
+        name: 'assistant',
+        component: () => import('@/features/assistant/AssistantPage.vue'),
+        meta: { title: 'assistant' },
+      },
+      {
         path: 'notifications',
         name: 'notifications',
         component: () => import('@/features/notifications/NotificationsPage.vue'),

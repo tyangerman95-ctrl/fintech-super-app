@@ -27,6 +27,7 @@ export const en: Messages = {
     openShop: 'New shop',
     newProduct: 'New product',
     shopOrders: 'Customer orders',
+    assistant: 'Assistant',
     notifications: 'Notifications',
     settings: 'Settings',
     notFound: 'Page not found',
@@ -242,6 +243,30 @@ export const en: Messages = {
     stockWrong: 'Enter a whole number from 1 to 1,000,000.',
     done: 'The product is in the catalog',
   },
+  assistant: {
+    cardTitle: 'Ask about your money',
+    cardText: 'The assistant knows your accounts, transfers and orders',
+    emptyTitle: 'What would you like to know?',
+    emptyText:
+      'The assistant can see your accounts, history and orders. It cannot transfer money or buy anything.',
+    suggestions: {
+      balance: 'How much money do I have?',
+      month: 'How much went out this month?',
+      operations: 'Show my latest operations',
+      order: 'What is happening with my order?',
+    },
+    question: 'Your question',
+    send: 'Send',
+    thinking: 'The assistant is thinking…',
+    left: 'Questions left today: {count}',
+    note: 'Answers come from Google Gemini AI. Check important ones in the account history and do not share personal data.',
+    forget: {
+      start: 'Clear the conversation',
+      title: 'Clear the conversation?',
+      text: 'All questions and answers will be deleted. This cannot be undone.',
+      confirm: 'Yes, clear it',
+    },
+  },
   channels: { PUSH: 'Push', SMS: 'SMS', EMAIL: 'Email' },
   notifications: {
     emptyTitle: 'No notifications',
@@ -281,7 +306,12 @@ export const en: Messages = {
   errors: {
     codes: {
       ACCOUNT_NOT_FOUND: 'Account not found.',
+      ANSWER_BLOCKED: 'The assistant does not answer this question. Try asking it another way.',
+      ASSISTANT_BUSY: 'The assistant is busy with too many questions. Try again in a minute.',
+      ASSISTANT_DISABLED: 'The assistant is turned off.',
+      ASSISTANT_UNAVAILABLE: 'The assistant could not answer. Please try again.',
       CLIENT_ALREADY_ONBOARDED: 'You are already a client of the bank.',
+      DAILY_LIMIT_REACHED: 'No questions left for today. You can ask again tomorrow.',
       IDEMPOTENCY_KEY_INVALID: 'The operation could not be sent. Please try again.',
       IDEMPOTENCY_KEY_REUSED: 'The operation details have changed. Check them and send again.',
       INVALID_PAYOUT_ACCOUNT: 'This account cannot receive payouts. Choose another one.',

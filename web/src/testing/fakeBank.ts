@@ -8,7 +8,7 @@ export interface BankRequest {
 }
 
 export type Answer = [status: number, body: unknown] | 'lost'
-export type Handlers = Record<string, (request: BankRequest) => Answer>
+export type Handlers = Record<string, (request: BankRequest) => Answer | Promise<Answer>>
 
 export const ALICE = {
   id: 'c-alice',
@@ -32,6 +32,7 @@ const signedInClient: Handlers = {
   'GET /v1/accounts': () => [200, [TENGE]],
   'GET /api/notifications/v1/preferences': () => [200, { locale: 'ru', channels: ['PUSH'] }],
   'PUT /api/notifications/v1/preferences': ({ body }) => [200, body],
+  'GET /api/assistant/v1/status': () => [200, { enabled: true, questionsLeftToday: 20 }],
   [`GET /v1/accounts/${TENGE.id}/statement`]: () => [
     200,
     { accountId: TENGE.id, lines: [], nextBefore: null },
@@ -55,12 +56,12 @@ export function fakeBank(handlers: Handlers = {}): BankRequest[] {
     if (!handler) {
       throw new Error(`Unexpected request ${request.method} ${path}`)
     }
-    const answer = handler(received)
+    const answer = await handler(received)
     if (answer === 'lost') {
       throw new TypeError('Failed to fetch')
     }
     const [status, body] = answer
-    return new Response(JSON.stringify(body), { status })
+    return new Response(status === 204 ? null : JSON.stringify(body), { status })
   })
   return requests
 }

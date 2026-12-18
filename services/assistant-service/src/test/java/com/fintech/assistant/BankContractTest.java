@@ -36,7 +36,7 @@ class BankContractTest extends AssistantIntegrationTest {
 
     @Pact(consumer = "assistant-service")
     V4Pact latestOperations(PactDslWithProvider builder) {
-        return accounts(builder)
+        return people(builder)
                 .given(CLIENT_WITH_A_TRANSFER)
                 .uponReceiving("a request for the latest operations")
                 .method("GET")
@@ -60,14 +60,23 @@ class BankContractTest extends AssistantIntegrationTest {
 
     @Pact(consumer = "assistant-service")
     V4Pact totalsOfAPeriod(PactDslWithProvider builder) {
-        return accounts(builder)
+        return summary(people(builder), "a request for the totals of a period", "5").toPact(V4Pact.class);
+    }
+
+    private static PactDslResponse people(PactDslWithProvider builder) {
+        return summary(accounts(builder), "a request for everybody the client exchanged transfers with", "1000");
+    }
+
+    private static PactDslResponse summary(PactDslResponse previous, String description, String counterparties) {
+        return previous
                 .given(CLIENT_WITH_A_TRANSFER)
-                .uponReceiving("a request for the totals of a period")
+                .uponReceiving(description)
                 .method("GET")
                 .pathFromProviderState("/v1/accounts/${accountId}/statement/summary",
                         "/v1/accounts/" + ACCOUNT + "/statement/summary")
                 .matchQuery("from", INSTANT, "2026-11-30T19:00:00Z")
                 .matchQuery("to", INSTANT, "2026-12-31T19:00:00Z")
+                .matchQuery("counterparties", counterparties, counterparties)
                 .matchHeader("Authorization", "Bearer .+", TOKEN)
                 .willRespondWith()
                 .status(200)
@@ -87,8 +96,7 @@ class BankContractTest extends AssistantIntegrationTest {
                         .integerType("amount", 900_000L)
                         .integerType("count", 1L)
                         .closeObject()
-                        .closeArray())
-                .toPact(V4Pact.class);
+                        .closeArray());
     }
 
     @Pact(consumer = "assistant-service")

@@ -97,6 +97,7 @@ assistant:
   daily-limit: ${ASSISTANT_DAILY_LIMIT:20}
   remembered: 5
   answer-lease: PT1M
+  people-remembered: P365D
   retention: P30D
   cleanup-interval: PT1H
   token-exchange:

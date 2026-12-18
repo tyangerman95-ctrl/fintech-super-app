@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AccountCard from '@/features/accounts/AccountCard.vue'
 import { useAccounts } from '@/features/accounts/accounts'
+import AssistantCard from '@/features/assistant/AssistantCard.vue'
 import HideAmounts from '@/shared/ui/HideAmounts.vue'
 import OpenAccount from '@/features/accounts/OpenAccount.vue'
 import { useClient } from '@/features/client/client'
@@ -58,6 +59,7 @@ const accountIds = computed(() => accounts.value?.map(({ id }) => id) ?? [])
           </ButtonLink>
         </div>
       </section>
+      <AssistantCard />
       <LatestOperations :account-ids="accountIds" />
     </template>
     <div v-else-if="!error" class="grid gap-3 sm:grid-cols-2" role="status">

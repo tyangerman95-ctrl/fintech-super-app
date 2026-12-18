@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import { csrfToken } from './cookies'
 import { ApiError, NETWORK_FAILURE, readProblem } from './errors'
+import type { paths as AssistantPaths } from './generated/assistant'
 import type { paths as BankPaths } from './generated/bank'
 import type { paths as MarketplacePaths } from './generated/marketplace'
 import type { paths as NotificationPaths } from './generated/notification'
@@ -58,6 +59,7 @@ function client<Paths extends object>(path: string) {
 export const bank = client<BankPaths>('/api/bank')
 export const notifications = client<NotificationPaths>('/api/notifications')
 export const marketplace = client<MarketplacePaths>('/api/marketplace')
+export const assistant = client<AssistantPaths>('/api/assistant')
 
 export async function answerOf<T>(call: Promise<{ data?: T }>): Promise<T> {
   try {

@@ -25,7 +25,8 @@ interface BankApi {
     StatementSummary summary(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @PathVariable("id") UUID accountId,
             @RequestParam("from") Instant from,
-            @RequestParam("to") Instant to);
+            @RequestParam("to") Instant to,
+            @RequestParam("counterparties") int counterparties);
 
     record Statement(List<StatementLine> lines) {
     }

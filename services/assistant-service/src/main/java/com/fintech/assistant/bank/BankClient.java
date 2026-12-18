@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 public class BankClient {
 
     static final String SERVICE = "bank-service";
+    private static final int LARGEST = 5;
+    private static final int EVERYBODY = 1000;
     private static final String NOT_A_CLIENT_YET = "ONBOARDING_REQUIRED";
 
     private final BankApi api;
@@ -38,6 +40,15 @@ public class BankClient {
     }
 
     public StatementSummary summary(UserAccess user, UUID accountId, Instant from, Instant to) {
-        return remote.call(SERVICE, () -> api.summary(user.authorizationFor(SERVICE), accountId, from, to));
+        return summary(user, accountId, from, to, LARGEST);
+    }
+
+    public StatementSummary summaryWithEverybody(UserAccess user, UUID accountId, Instant from, Instant to) {
+        return summary(user, accountId, from, to, EVERYBODY);
+    }
+
+    private StatementSummary summary(UserAccess user, UUID accountId, Instant from, Instant to, int counterparties) {
+        return remote.call(SERVICE,
+                () -> api.summary(user.authorizationFor(SERVICE), accountId, from, to, counterparties));
     }
 }

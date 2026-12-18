@@ -32,7 +32,8 @@ class StatementController {
     StatementSummary summary(@AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID accountId,
             @RequestParam Instant from,
-            @RequestParam Instant to) {
-        return statements.summary(jwt.getSubject(), accountId, from, to);
+            @RequestParam Instant to,
+            @RequestParam(defaultValue = "5") @Min(0) @Max(1000) int counterparties) {
+        return statements.summary(jwt.getSubject(), accountId, from, to, counterparties);
     }
 }
