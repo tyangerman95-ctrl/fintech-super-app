@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { fakeBank, type Answer, type Handlers } from '@/testing/fakeBank'
 import { MARKET, order, TEA, teaInCatalog } from '@/testing/fakeMarket'
 import { buttonWith, openPage } from '@/testing/openPage'
+import { eventually } from '@/testing/eventually'
 
 const PLACE = `POST ${MARKET}/orders`
 const ORDER = `GET ${MARKET}/orders/o-1`
@@ -30,7 +31,7 @@ describe('checkout', () => {
     await page.get('input[value=tok_delayed]').setValue()
     await page.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('order'))
     await flushPromises()
     expect(requests.filter(({ method }) => method === 'POST')).toMatchObject([
       { body: { productId: TEA.id, quantity: 2, cardToken: 'tok_delayed' } },
@@ -47,7 +48,7 @@ describe('checkout', () => {
     })
     const { page, router } = await openPage(`/market/products/${TEA.id}/buy`)
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'), { timeout: 3_000 })
+    await eventually(() => expect(router.currentRoute.value.name).toBe('order'))
     const keys = requests.filter(({ method }) => method === 'POST').map(({ key }) => key)
     expect(keys).toHaveLength(2)
     expect(keys[0]).toBeTruthy()
@@ -59,7 +60,7 @@ describe('checkout', () => {
     bank({ [PLACE]: () => [409, { code: 'OUT_OF_STOCK', detail: 'Product p is out of stock' }] })
     const { page } = await openPage(`/market/products/${TEA.id}/buy`)
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(page.get('[role=alert]').text()).toContain('нет в наличии'))
+    await eventually(() => expect(page.get('[role=alert]').text()).toContain('нет в наличии'))
     page.unmount()
   })
 
@@ -83,7 +84,7 @@ describe('order', () => {
     const { page } = await openPage('/market/orders/o-1')
     expect(page.text()).toContain('Оплата обрабатывается')
     expect(page.text()).not.toContain('Вернуть деньги')
-    await vi.waitFor(() => expect(page.text()).toContain('Заказ оплачен'), { timeout: 4_000 })
+    await eventually(() => expect(page.text()).toContain('Заказ оплачен'))
     page.unmount()
   })
 
@@ -99,7 +100,7 @@ describe('order', () => {
     expect(requests.some(({ method }) => method === 'POST')).toBe(false)
 
     dialogButton('Да, получен').click()
-    await vi.waitFor(() => expect(page.text()).toContain('Продавец получил деньги'))
+    await eventually(() => expect(page.text()).toContain('Продавец получил деньги'))
     expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
     expect(document.body.querySelector('[role=dialog]')).toBeNull()
     page.unmount()
@@ -114,7 +115,7 @@ describe('order', () => {
     await buttonWith(page, 'Вернуть деньги').trigger('click')
     await flushPromises()
     dialogButton('Да, вернуть деньги').click()
-    await vi.waitFor(() => expect(page.text()).toContain('Деньги возвращены'))
+    await eventually(() => expect(page.text()).toContain('Деньги возвращены'))
     expect(requests.find(({ method }) => method === 'POST')?.key).toBeTruthy()
     page.unmount()
   })
@@ -130,7 +131,7 @@ describe('order', () => {
     await buttonWith(page, 'Товар получен').trigger('click')
     await flushPromises()
     dialogButton('Да, получен').click()
-    await vi.waitFor(() => expect(page.text()).toContain('Деньги возвращены'))
+    await eventually(() => expect(page.text()).toContain('Деньги возвращены'))
     expect(document.body.querySelector('[role=dialog]')).toBeNull()
     page.unmount()
   })

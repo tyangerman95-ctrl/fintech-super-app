@@ -1,3 +1,4 @@
 dist
+e2e-results
 src/shared/api/generated
 package-lock.json

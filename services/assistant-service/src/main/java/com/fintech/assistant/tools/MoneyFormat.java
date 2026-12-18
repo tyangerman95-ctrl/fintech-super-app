@@ -7,24 +7,28 @@ import java.util.Currency;
 import java.util.Locale;
 import java.util.Map;
 
-final class MoneyAmount {
+record MoneyFormat(Locale language) {
 
     private static final Map<String, String> SYMBOLS = Map.of("KZT", "₸", "USD", "$", "EUR", "€");
 
-    private MoneyAmount() {
-    }
-
-    static String of(long minorUnits, String currency) {
+    String of(long minorUnits, String currency) {
         int digits = Currency.getInstance(currency).getDefaultFractionDigits();
         BigDecimal amount = BigDecimal.valueOf(minorUnits, digits);
         boolean whole = amount.stripTrailingZeros().scale() <= 0;
-        return format(whole ? 0 : digits).format(amount) + " " + SYMBOLS.getOrDefault(currency, currency);
+        String symbol = SYMBOLS.getOrDefault(currency, currency);
+        String number = format(whole ? 0 : digits).format(amount.abs());
+        String sign = amount.signum() < 0 ? "-" : "";
+        return sign + (isEnglish() ? symbol + number : number + " " + symbol);
     }
 
-    private static DecimalFormat format(int digits) {
+    private boolean isEnglish() {
+        return Locale.ENGLISH.getLanguage().equals(language.getLanguage());
+    }
+
+    private DecimalFormat format(int digits) {
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.ROOT);
-        symbols.setGroupingSeparator(' ');
-        symbols.setDecimalSeparator(',');
+        symbols.setGroupingSeparator(isEnglish() ? ',' : ' ');
+        symbols.setDecimalSeparator(isEnglish() ? '.' : ',');
         DecimalFormat format = new DecimalFormat("#,##0", symbols);
         format.setMinimumFractionDigits(digits);
         format.setMaximumFractionDigits(digits);

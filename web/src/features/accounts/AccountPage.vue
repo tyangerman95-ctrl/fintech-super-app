@@ -20,7 +20,7 @@ const { account, missing, error, refetch } = useAccount(() => id)
 <template>
   <div class="grid gap-6">
     <ErrorNote v-if="error" :error="error" :retry="refetch" />
-    <EmptyState v-if="missing" :title="t('errors.codes.ACCOUNT_NOT_FOUND')">
+    <EmptyState v-if="missing" whole-page :title="t('errors.codes.ACCOUNT_NOT_FOUND')">
       <ButtonLink to="/" variant="secondary">{{ t('notFound.home') }}</ButtonLink>
     </EmptyState>
     <template v-else-if="account">

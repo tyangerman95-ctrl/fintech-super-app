@@ -10,6 +10,12 @@ The focus is what makes money software hard: no double charges, no lost events, 
 
 > Licensed and third-party parts are simulated: the card acquirer is a local service, and push, SMS and e-mail messages are written to the log. No real money or card data is involved.
 
+| Home | Transfer | Assistant |
+|---|---|---|
+| <img src="demo/screens/home.png" width="240" alt="Home page on a phone: balance, quick actions and latest operations"> | <img src="demo/screens/transfer.png" width="240" alt="Confirmation of a transfer: amount, recipient, account and fee"> | <img src="demo/screens/assistant.png" width="240" alt="The assistant answers how much was sent to Bob and how much is left"> |
+
+![The market on a laptop in the dark theme](demo/screens/market.png)
+
 ## Quick start
 
 You need Docker with Compose v2 and about 8 GB of memory for Docker. Java is not needed: services are built inside containers.
@@ -253,13 +259,21 @@ docker compose run --rm k6
 sh ./mvnw verify
 ```
 
-224 tests. They need Docker and a JDK 21 or newer. Integration tests run against real PostgreSQL, Kafka and Redis in Testcontainers. They cover parallel transfers, repeated requests, lost answers and interrupted operations, and check that the ledger balances. The same build generates the Pact contracts and verifies them against the providers.
+344 tests. They need Docker and a JDK 21 or newer. Integration tests run against real PostgreSQL, Kafka and Redis in Testcontainers. They cover parallel transfers, repeated requests, lost answers and interrupted operations, and check that the ledger balances. The same build generates the Pact contracts and verifies them against the providers.
 
 The web client has its own checks (Node 24):
 
 ```bash
 cd web && npm ci && npm run lint && npm test && npm run build
 ```
+
+End-to-end scenarios run in Chrome against the running stack. New people register, send money, trade in the market and lose an answer on the way; no request is replaced by a stand-in. The pages are also checked against WCAG 2.2 AA in both themes and for overflow on a screen 320 px wide:
+
+```bash
+cd web && npm run e2e
+```
+
+The people and shops that the scenarios create stay in the local database. The screenshots above are taken by `npm run screenshots`, with real answers of the assistant.
 
 ## Path to production
 
@@ -297,8 +311,8 @@ The code is written so that the move is mostly infrastructure and configuration.
 services/      gateway, three products, three platforms and the acquirer simulator
 libs/          shared technical code: idempotency, outbox, scheduling, security, observability
 contracts/     Pact contracts between services, OpenAPI files of the public APIs
-web/           web client (Vue)
-demo/          Postman collection and scenario scripts
+web/           web client (Vue), end-to-end scenarios in web/e2e
+demo/          Postman collection, scenario scripts and screenshots
 load-tests/    k6 scenario
 infra/         PostgreSQL, Keycloak (with its theme), Prometheus, Grafana and Jaeger configuration
 compose.yaml   the whole environment

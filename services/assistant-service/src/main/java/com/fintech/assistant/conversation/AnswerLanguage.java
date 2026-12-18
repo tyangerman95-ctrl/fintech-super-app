@@ -1,19 +1,24 @@
 package com.fintech.assistant.conversation;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.Locale;
 
 public enum AnswerLanguage {
-    @JsonProperty("ru") RUSSIAN("Russian"),
-    @JsonProperty("kk") KAZAKH("Kazakh"),
-    @JsonProperty("en") ENGLISH("English");
+    @JsonProperty("ru") RUSSIAN("ru"),
+    @JsonProperty("kk") KAZAKH("kk"),
+    @JsonProperty("en") ENGLISH("en");
 
-    private final String title;
+    private final Locale locale;
 
-    AnswerLanguage(String title) {
-        this.title = title;
+    AnswerLanguage(String code) {
+        this.locale = Locale.of(code);
+    }
+
+    Locale locale() {
+        return locale;
     }
 
     String title() {
-        return title;
+        return locale.getDisplayLanguage(Locale.ENGLISH);
     }
 }

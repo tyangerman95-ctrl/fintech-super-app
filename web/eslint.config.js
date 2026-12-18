@@ -6,7 +6,7 @@ import globals from 'globals'
 import ts from 'typescript-eslint'
 
 export default ts.config(
-  { ignores: ['dist', 'src/shared/api/generated'] },
+  { ignores: ['dist', 'e2e-results', 'src/shared/api/generated'] },
   js.configs.recommended,
   ...ts.configs.strict,
   ...vue.configs['flat/recommended'],
@@ -30,7 +30,7 @@ export default ts.config(
     },
   },
   {
-    files: ['vite.config.ts', 'scripts/**', 'public/**'],
+    files: ['vite.config.ts', 'playwright.config.ts', 'e2e/**', 'scripts/**', 'public/**'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 )

@@ -109,7 +109,7 @@ class ConversationService {
 
     private String answer(UserAccess access, AskRequest request, List<Turn> history, String text, Aliases aliases) {
         return model.answer(instructions.in(request.language()), history, text,
-                tools.of(access, aliases));
+                tools.of(access, aliases, request.language().locale()));
     }
 
     private List<Turn> history(String userId, Aliases aliases) {

@@ -37,6 +37,19 @@ class ConversationTest extends AssistantIntegrationTest {
     }
 
     @Test
+    void writesMoneyInTheLanguageOfTheAnswer() {
+        User alice = newUser();
+        stubOneAccount(alice);
+        geminiAnswers(functionCall("accounts", "{}"), text("You have ₸12,000"));
+
+        exchange(HttpMethod.POST, alice, "/v1/questions", Map.of("text", "How much money?", "language", "en"),
+                "Idempotency-Key", "english");
+
+        assertThat(sentToGemini().getFirst()).contains("Answer in English");
+        assertThat(functionResult(1).get("totalAvailable").toString()).isEqualTo("[\"₸12,000\"]");
+    }
+
+    @Test
     void sumsAPeriodInTheBankAndNotInTheModel() {
         User alice = newUser();
         stubOneAccount(alice);

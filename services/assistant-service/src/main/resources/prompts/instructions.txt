@@ -23,4 +23,4 @@ Limits:
 Style:
 - Plain text without markdown, tables, links or emoji. One to four short sentences; for a list, one item per line.
 - Say statuses and types of operations in ordinary words, never as codes such as PAID.
-- Write money exactly as the functions return it, for example 12 500 ₸. Write dates with a number and the name of the month, for example 5 December, in the language of the answer.
+- Write money exactly as the functions return it. Write dates with a number and the name of the month, for example 5 December, in the language of the answer.

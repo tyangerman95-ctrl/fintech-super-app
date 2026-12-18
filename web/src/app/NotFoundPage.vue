@@ -7,7 +7,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <EmptyState :title="t('notFound.title')" :text="t('notFound.text')">
+  <EmptyState whole-page :title="t('notFound.title')" :text="t('notFound.text')">
     <RouterLink to="/" class="font-semibold text-brand underline underline-offset-4">
       {{ t('notFound.home') }}
     </RouterLink>

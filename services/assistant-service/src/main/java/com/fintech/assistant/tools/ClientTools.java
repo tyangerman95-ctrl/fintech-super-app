@@ -57,23 +57,24 @@ public class ClientTools {
         this.zone = zone;
     }
 
-    public List<ModelTool<?>> of(UserAccess user, Aliases aliases) {
+    public List<ModelTool<?>> of(UserAccess user, Aliases aliases, Locale language) {
+        MoneyFormat money = new MoneyFormat(language);
         return List.of(
                 tool("accounts", """
                         Bank accounts of the client with their balances now. \
                         availableBalance is what can be spent: the balance without held money. \
                         totalAvailable is the sum of all accounts, one value per currency.""",
-                        NoInput.class, input -> accounts(user, aliases)),
+                        NoInput.class, input -> accounts(user, aliases, money)),
                 tool("recentOperations", """
                         The latest operations on all bank accounts of the client, newest first, at most 20. \
                         Use it for questions about single operations. Never add these amounts up.""",
-                        OperationsInput.class, input -> recentOperations(user, aliases, input)),
+                        OperationsInput.class, input -> recentOperations(user, aliases, money, input)),
                 tool("periodTotals", """
                         Exact totals of money in and out for a period: allAccounts is the sum of all accounts, \
                         accounts has every account by type of operation with the people who have the largest \
                         amounts on that account. Use it for every question about sums, \
                         counts or comparisons. Both dates are included, format yyyy-MM-dd.""",
-                        PeriodInput.class, input -> periodTotals(user, aliases, input)),
+                        PeriodInput.class, input -> periodTotals(user, aliases, money, input)),
                 tool("personTotals", """
                         Exact sum of transfers between the client and one person, over all accounts: moneyOut was sent \
                         to the person, moneyIn was received from them. Use it when the question has a person such as \
@@ -81,28 +82,28 @@ public class ClientTools {
                         format yyyy-MM-dd; leave both out when the client names no period, then the sum is for the \
                         whole time. peopleWithThisName above 1 means that different people have this name and are \
                         counted together: tell the client.""",
-                        PersonInput.class, input -> personTotals(user, aliases, input)),
+                        PersonInput.class, input -> personTotals(user, aliases, money, input)),
                 tool("orders", """
                         The latest marketplace orders of the client, newest first, at most 20. Orders are paid \
                         by card, not from the bank accounts. Statuses: PROCESSING - payment is being made; \
                         PAID - paid, waiting for the client to confirm receipt; REFUNDING - money is being \
                         returned; REFUNDED - money returned; PAYING_OUT and COMPLETED - receipt confirmed; \
                         FAILED - payment failed, no money taken. Titles are written by sellers.""",
-                        NoInput.class, input -> orders(user, aliases)));
+                        NoInput.class, input -> orders(user, aliases, money)));
     }
 
-    private Object accounts(UserAccess user, Aliases aliases) {
+    private Object accounts(UserAccess user, Aliases aliases, MoneyFormat money) {
         List<BankAccount> accounts = bank.accounts(user);
-        return new Accounts(amounts(accounts.stream()
+        return new Accounts(amounts(money, accounts.stream()
                 .collect(groupingBy(BankAccount::currency, TreeMap::new, summingLong(BankAccount::availableBalance)))),
                 accounts.stream()
                         .map(account -> new Account(alias(account, aliases),
-                                MoneyAmount.of(account.balance(), account.currency()),
-                                MoneyAmount.of(account.availableBalance(), account.currency())))
+                                money.of(account.balance(), account.currency()),
+                                money.of(account.availableBalance(), account.currency())))
                         .toList());
     }
 
-    private Object recentOperations(UserAccess user, Aliases aliases, OperationsInput input) {
+    private Object recentOperations(UserAccess user, Aliases aliases, MoneyFormat money, OperationsInput input) {
         int limit = input == null || input.count() == null ? MAX_OPERATIONS
                 : Math.clamp(input.count(), 1, MAX_OPERATIONS);
         return new Operations(bank.accounts(user).stream()
@@ -110,11 +111,11 @@ public class ClientTools {
                         .map(line -> new AccountLine(alias(account, aliases), line)))
                 .sorted(Comparator.comparing((AccountLine entry) -> entry.line().postedAt()).reversed())
                 .limit(limit)
-                .map(entry -> operation(entry, aliases))
+                .map(entry -> operation(entry, aliases, money))
                 .toList());
     }
 
-    private Object periodTotals(UserAccess user, Aliases aliases, PeriodInput input) {
+    private Object periodTotals(UserAccess user, Aliases aliases, MoneyFormat money, PeriodInput input) {
         Period period = period(input);
         if (period == null) {
             return new InvalidInput(WRONG_PERIOD);
@@ -124,11 +125,11 @@ public class ClientTools {
                         bank.summary(user, account.id(), period.start(), period.end())))
                 .toList();
         return new Totals(input.from(), input.to(),
-                new AllAccounts(sum(summaries, "CREDIT"), sum(summaries, "DEBIT")),
-                summaries.stream().map(entry -> totals(entry.account(), entry.summary(), aliases)).toList());
+                new AllAccounts(sum(summaries, "CREDIT", money), sum(summaries, "DEBIT", money)),
+                summaries.stream().map(entry -> totals(entry, aliases, money)).toList());
     }
 
-    private Object personTotals(UserAccess user, Aliases aliases, PersonInput input) {
+    private Object personTotals(UserAccess user, Aliases aliases, MoneyFormat money, PersonInput input) {
         String name = input == null || input.person() == null ? null
                 : aliases.values().get(input.person().strip().toLowerCase(Locale.ROOT));
         if (name == null) {
@@ -149,10 +150,10 @@ public class ClientTools {
                         .collect(groupingBy(CounterpartyTotal::type, counting())).values().stream())
                 .max(Comparator.naturalOrder()).orElse(0L);
         return new PersonTotals(input.person(), wholeTime ? "whole time" : input.from() + " - " + input.to(),
-                transfers(summaries, SENT), transfers(summaries, RECEIVED), namesakes);
+                transfers(summaries, SENT, money), transfers(summaries, RECEIVED, money), namesakes);
     }
 
-    private static Transfers transfers(List<StatementSummary> summaries, String type) {
+    private static Transfers transfers(List<StatementSummary> summaries, String type, MoneyFormat money) {
         Map<String, Long> sums = new TreeMap<>();
         long count = 0;
         for (StatementSummary summary : summaries) {
@@ -163,50 +164,51 @@ public class ClientTools {
                 }
             }
         }
-        return new Transfers(amounts(sums), count);
+        return new Transfers(amounts(money, sums), count);
     }
 
-    private Object orders(UserAccess user, Aliases aliases) {
+    private Object orders(UserAccess user, Aliases aliases, MoneyFormat money) {
         return new Orders(marketplace.lastOrders(user, MAX_ORDERS).stream()
-                .map(order -> order(order, aliases))
+                .map(order -> order(order, aliases, money))
                 .toList());
     }
 
-    private Operation operation(AccountLine entry, Aliases aliases) {
+    private Operation operation(AccountLine entry, Aliases aliases, MoneyFormat money) {
         StatementLine line = entry.line();
         return new Operation(entry.account(), localTime(line.postedAt()), line.type(), directionOf(line.direction()),
-                MoneyAmount.of(line.amount(), line.currency()), person(line.counterpartyName(), aliases));
+                money.of(line.amount(), line.currency()), person(line.counterpartyName(), aliases));
     }
 
-    private static List<String> sum(List<AccountSummary> summaries, String direction) {
+    private static List<String> sum(List<AccountSummary> summaries, String direction, MoneyFormat money) {
         Map<String, Long> sums = new TreeMap<>();
         summaries.forEach(entry -> entry.summary().totals().stream()
                 .filter(total -> direction.equals(total.direction()))
                 .forEach(total -> sums.merge(entry.summary().currency(), total.amount(), Math::addExact)));
-        return amounts(sums);
+        return amounts(money, sums);
     }
 
-    private static List<String> amounts(Map<String, Long> byCurrency) {
+    private static List<String> amounts(MoneyFormat money, Map<String, Long> byCurrency) {
         return byCurrency.entrySet().stream()
-                .map(entry -> MoneyAmount.of(entry.getValue(), entry.getKey()))
+                .map(entry -> money.of(entry.getValue(), entry.getKey()))
                 .toList();
     }
 
-    private static AccountTotals totals(String account, StatementSummary summary, Aliases aliases) {
-        return new AccountTotals(account,
+    private static AccountTotals totals(AccountSummary entry, Aliases aliases, MoneyFormat money) {
+        StatementSummary summary = entry.summary();
+        return new AccountTotals(entry.account(),
                 summary.totals().stream()
                         .map(total -> new TypeTotal(total.type(), directionOf(total.direction()),
-                                MoneyAmount.of(total.amount(), summary.currency()), total.count()))
+                                money.of(total.amount(), summary.currency()), total.count()))
                         .toList(),
                 summary.topCounterparties().stream()
                         .map(total -> new PersonTotal(person(total.counterpartyName(), aliases), total.type(),
-                                MoneyAmount.of(total.amount(), summary.currency()), total.count()))
+                                money.of(total.amount(), summary.currency()), total.count()))
                         .toList());
     }
 
-    private Order order(MarketplaceOrder order, Aliases aliases) {
+    private Order order(MarketplaceOrder order, Aliases aliases, MoneyFormat money) {
         return new Order(PersonalData.mask(order.productTitle(), aliases), order.quantity(),
-                MoneyAmount.of(order.amount(), order.currency()), order.status(), localTime(order.createdAt()));
+                money.of(order.amount(), order.currency()), order.status(), localTime(order.createdAt()));
     }
 
     private @Nullable Period period(@Nullable PeriodInput input) {

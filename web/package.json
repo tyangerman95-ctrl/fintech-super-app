@@ -14,10 +14,14 @@
     "type-check": "vue-tsc --build",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "eslint . --fix && prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test --project=scenarios",
+    "screenshots": "playwright test --project=showcase"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.5",
     "@vitejs/plugin-vue": "6.1.1",

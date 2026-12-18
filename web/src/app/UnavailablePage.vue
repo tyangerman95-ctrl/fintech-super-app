@@ -20,7 +20,7 @@ async function retry(): Promise<void> {
 
 <template>
   <main class="mx-auto grid min-h-dvh max-w-xl content-center p-4">
-    <EmptyState :title="t('unavailable.title')" :text="t('unavailable.text')">
+    <EmptyState whole-page :title="t('unavailable.title')" :text="t('unavailable.text')">
       <BaseButton :loading="checking" @click="retry">{{ t('app.retry') }}</BaseButton>
     </EmptyState>
   </main>

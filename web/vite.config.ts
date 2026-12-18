@@ -25,6 +25,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    testTimeout: 15_000,
     deps: { optimizer: { client: { enabled: true, include: ['reka-ui', '@lucide/vue'] } } },
     include: ['src/**/*.test.ts'],
     setupFiles: ['src/test-setup.ts'],

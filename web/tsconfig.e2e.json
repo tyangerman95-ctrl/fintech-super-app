@@ -1,0 +1,11 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.json",
+  "include": ["playwright.config.ts", "e2e/**/*.ts", "src/shared/i18n/ru.ts"],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.cache/e2e.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noUncheckedIndexedAccess": true,
+    "paths": { "@/*": ["./src/*"] }
+  }
+}

@@ -2,6 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBank, TENGE, type Answer, type Handlers } from '@/testing/fakeBank'
 import { buttonWith, openPage } from '@/testing/openPage'
+import { eventually } from '@/testing/eventually'
 
 const BOB = { phone: '+77010000002', displayName: 'Bob J.' }
 const REASON = `Account ${TENGE.id} has insufficient funds`
@@ -45,7 +46,7 @@ describe('transfer by phone', () => {
 
     const send = buttonWith(page, 'Перевести')
     await Promise.all([send.trigger('click'), send.trigger('click')])
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('transfer-result'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('transfer-result'))
     await flushPromises()
 
     expect(page.text()).toContain('Перевод выполнен')
@@ -63,13 +64,13 @@ describe('transfer by phone', () => {
     await submit(page, '701 000 00 02')
     await submit(page, '1 500')
     await buttonWith(page, 'Перевести').trigger('click')
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       await vi.advanceTimersByTimeAsync(5_000)
       expect(page.text()).toContain('второй раз деньги не спишутся')
     })
     lost = false
     await buttonWith(page, 'Повторить').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('transfer-result'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('transfer-result'))
     vi.useRealTimers()
 
     expect(sent().length).toBeGreaterThan(1)

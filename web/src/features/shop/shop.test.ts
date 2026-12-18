@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { fakeBank, TENGE, type Handlers } from '@/testing/fakeBank'
 import { MARKET, notASeller, order, seller, SHOP, TEA } from '@/testing/fakeMarket'
 import { openPage } from '@/testing/openPage'
+import { eventually } from '@/testing/eventually'
 
 const posts = (requests: ReturnType<typeof fakeBank>) => requests.filter(({ method }) => method === 'POST')
 
@@ -30,7 +31,7 @@ describe('shop', () => {
 
     await page.get('input[maxlength="100"]').setValue('  Лавка Алисы ')
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('shop'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('shop'))
     await flushPromises()
     expect(posts(requests)).toMatchObject([{ body: { shopName: 'Лавка Алисы', payoutAccountId: TENGE.id } }])
     expect(page.text()).toContain('Лавка Алисы')
@@ -53,7 +54,7 @@ describe('shop', () => {
     await flushPromises()
     await page.get('input[maxlength="100"]').setValue('Вторая лавка')
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(page.text()).toContain('Лавка Алисы'))
+    await eventually(() => expect(page.text()).toContain('Лавка Алисы'))
     page.unmount()
   })
 
@@ -92,7 +93,7 @@ describe('new product', () => {
     await price?.setValue('2 500,50')
     await stock?.setValue('12')
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('shop'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('shop'))
     expect(posts(requests)).toMatchObject([
       { body: { title: 'Чай улун', description: null, price: 250_050, stock: 12 } },
     ])

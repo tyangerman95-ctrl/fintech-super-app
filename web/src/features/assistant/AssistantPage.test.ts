@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBank, type Answer, type Handlers } from '@/testing/fakeBank'
 import { buttonWith, openPage } from '@/testing/openPage'
 import type { AnsweredQuestion } from './assistant'
+import { eventually } from '@/testing/eventually'
 
 const API = '/api/assistant/v1'
 const STATUS = `GET ${API}/status`
@@ -194,7 +195,7 @@ describe('assistant page', () => {
     await flushPromises()
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
     document.querySelector<HTMLButtonElement>('[role=dialog] footer button')?.click()
-    await vi.waitFor(() => expect(page.text()).toContain('О чём рассказать?'))
+    await eventually(() => expect(page.text()).toContain('О чём рассказать?'))
     expect(page.text()).not.toContain('Много')
     expect(document.querySelector('[role=dialog]')).toBeNull()
     page.unmount()

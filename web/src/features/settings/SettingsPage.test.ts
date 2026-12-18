@@ -1,10 +1,11 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { currentLocale } from '@/shared/i18n'
 import { markLanguageUnsaved } from '@/shared/i18n/unsavedLanguage'
 import { toasts } from '@/shared/ui/toasts'
 import { ALICE, fakeBank, type Answer, type BankRequest } from '@/testing/fakeBank'
 import { openPage } from '@/testing/openPage'
+import { eventually } from '@/testing/eventually'
 
 const READ = 'GET /api/notifications/v1/preferences'
 const SAVE = 'PUT /api/notifications/v1/preferences'
@@ -31,7 +32,7 @@ describe('settings page', () => {
     expect(switches()).toEqual([true, false, false])
     await turn(1, true)
     await turn(0, false)
-    await vi.waitFor(() => expect(saved(requests)).toHaveLength(2))
+    await eventually(() => expect(saved(requests)).toHaveLength(2))
     await flushPromises()
     expect(saved(requests).at(-1)).toEqual({ locale: 'ru', channels: ['SMS'] })
     expect(switches()).toEqual([false, true, false])
@@ -44,7 +45,7 @@ describe('settings page', () => {
     sms?.element.click()
     email?.element.click()
     page.get<HTMLInputElement>('input[value=en]').element.click()
-    await vi.waitFor(() => expect(saved(requests)).toHaveLength(3))
+    await eventually(() => expect(saved(requests)).toHaveLength(3))
     await flushPromises()
     expect(saved(requests).at(-1)).toEqual({ locale: 'en', channels: ['PUSH', 'SMS', 'EMAIL'] })
     expect(switches()).toEqual([true, true, true])
@@ -59,7 +60,7 @@ describe('settings page', () => {
     })
     works = false
     await turn(2, true)
-    await vi.waitFor(() => expect(toasts.value.at(-1)?.text).toContain('не сохранилась'))
+    await eventually(() => expect(toasts.value.at(-1)?.text).toContain('не сохранилась'))
     await flushPromises()
     expect(switches()).toEqual([true, false, false])
     page.unmount()
@@ -68,7 +69,7 @@ describe('settings page', () => {
   it('uses one language for the pages and the notifications', async () => {
     const { page, requests, choose } = await open()
     await choose('kk')
-    await vi.waitFor(() => expect(saved(requests)).toEqual([{ locale: 'kk', channels: ['PUSH'] }]))
+    await eventually(() => expect(saved(requests)).toEqual([{ locale: 'kk', channels: ['PUSH'] }]))
     expect(page.text()).toContain('Баптаулар')
     page.unmount()
   })
@@ -76,12 +77,12 @@ describe('settings page', () => {
   it('repeats the language on the next visit when it was not saved', async () => {
     const first = await open({ [SAVE]: (): Answer => [503, {}] })
     await first.choose('en')
-    await vi.waitFor(() => expect(saved(first.requests)).toHaveLength(1))
+    await eventually(() => expect(saved(first.requests)).toHaveLength(1))
     await flushPromises()
     first.page.unmount()
 
     const second = await open()
-    await vi.waitFor(() => expect(saved(second.requests)).toHaveLength(1))
+    await eventually(() => expect(saved(second.requests)).toHaveLength(1))
     await flushPromises()
     second.page.unmount()
 
@@ -95,7 +96,7 @@ describe('settings page', () => {
     const { page, requests } = await open({
       [READ]: (): Answer => [200, { locale: 'kk', channels: ['PUSH'] }],
     })
-    await vi.waitFor(() => expect(currentLocale()).toBe('kk'))
+    await eventually(() => expect(currentLocale()).toBe('kk'))
     expect(saved(requests)).toHaveLength(0)
     page.unmount()
   })
@@ -105,7 +106,7 @@ describe('settings page', () => {
     const { page, requests } = await open({
       [READ]: (): Answer => [200, { locale: 'kk', channels: ['SMS'] }],
     })
-    await vi.waitFor(() => expect(saved(requests)).toEqual([{ locale: 'ru', channels: ['SMS'] }]))
+    await eventually(() => expect(saved(requests)).toEqual([{ locale: 'ru', channels: ['SMS'] }]))
     expect(currentLocale()).toBe('ru')
     page.unmount()
   })
@@ -124,8 +125,8 @@ describe('settings page', () => {
     await firstName?.setValue('Alice')
     await lastName?.setValue('Smith')
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(saved(requests)).toEqual([{ locale: 'ru', channels: ['PUSH'] }]))
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+    await eventually(() => expect(saved(requests)).toEqual([{ locale: 'ru', channels: ['PUSH'] }]))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('home'))
     page.unmount()
   })
 })

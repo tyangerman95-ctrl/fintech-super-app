@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { fakeBank, TENGE } from '@/testing/fakeBank'
 import { buttonWith, openPage } from '@/testing/openPage'
+import { eventually } from '@/testing/eventually'
 
 describe('top-up', () => {
   it('adds the chosen amount and returns to the account', async () => {
@@ -16,7 +17,7 @@ describe('top-up', () => {
 
     await buttonWith(page, '5').trigger('click')
     await page.get('form').trigger('submit')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('account'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('account'))
     expect(requests.filter(({ method }) => method === 'POST')).toMatchObject([{ body: { amount: 500_000 } }])
     page.unmount()
   })

@@ -1,7 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { fakeBank, TENGE } from '@/testing/fakeBank'
 import { buttonWith, openPage } from '@/testing/openPage'
+import { eventually } from '@/testing/eventually'
 
 describe('home page', () => {
   beforeEach(() => sessionStorage.clear())
@@ -34,7 +35,7 @@ describe('home page', () => {
     await buttonWith(page, 'Открыть счёт').trigger('click')
     await flushPromises()
     document.querySelector<HTMLButtonElement>('[role=dialog] footer button')?.click()
-    await vi.waitFor(() => expect(page.text()).toContain('Счёт в тенге'))
+    await eventually(() => expect(page.text()).toContain('Счёт в тенге'))
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ currency: 'KZT' })
     page.unmount()
   })

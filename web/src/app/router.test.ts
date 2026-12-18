@@ -5,6 +5,7 @@ import { takeReturnPath } from '@/features/session/returnPath'
 import { answerOf, bank } from '@/shared/api/client'
 import { createAppRouter } from './router'
 import { leaveWhenSessionEnds } from './sessionEnd'
+import { eventually } from '@/testing/eventually'
 
 function answerWith(status: number, body: unknown = null) {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(body), { status })))
@@ -46,7 +47,7 @@ describe('router', () => {
     answerWith(401)
     await answerOf(bank.GET('/v1/accounts')).catch(() => undefined)
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('welcome'))
+    await eventually(() => expect(router.currentRoute.value.name).toBe('welcome'))
     expect(queries.getQueryData(['accounts'])).toBeUndefined()
     expect(sessionStorage.getItem('return-path')).toBe('/settings')
     expect(sessionStorage.getItem('sign-out-reason')).toBe('ended')
