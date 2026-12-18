@@ -1,5 +1,8 @@
 # FinTech Super App
 
+> [!IMPORTANT]
+> **This is a pet project with a single developer, so commits go straight to `main`.** In a team I would use short-lived branches, pull requests with a review, and a protected `main`.
+
 A bank at the core, products around it: the same idea as Kaspi.kz, built as a portfolio project by one developer.
 
 Three products work today: a **bank** (onboarding, accounts, transfers by phone, statements), a **marketplace** (shops, card purchases, refunds, seller payouts) and an **AI assistant** that answers questions about your own money and orders. The bank and the marketplace reuse the same internal platforms for the ledger, payments, notifications and identity. The marketplace was added without changing a line of production code in the ledger, payment or bank services.
