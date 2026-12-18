@@ -92,6 +92,45 @@ class StatementTest extends BankIntegrationTest {
         assertThat(secondPage.body().get("nextBefore").isNull()).isTrue();
     }
 
+    @Test
+    void sumsUpThePeriodByTypeAndCounterparty() {
+        User alice = onboarded("Alice", "Smith");
+        User bob = onboarded("Bob", "Brown");
+        User carol = onboarded("Carol", "Clark");
+        UUID account = openAccount(alice);
+        UUID bobsAccount = openAccount(bob);
+        UUID bobsSecondAccount = openAccount(bob);
+        UUID carolsAccount = openAccount(carol);
+        publishEntryPosted(account, bobsAccount, "DEBIT", 1_000, "2026-11-30T18:59:59Z");
+        publishEntryPosted(account, bobsAccount, "DEBIT", 2_000, "2026-11-30T19:00:00Z");
+        publishEntryPosted(account, bobsSecondAccount, "DEBIT", 3_000, "2026-12-10T10:00:00Z");
+        publishEntryPosted(account, carolsAccount, "DEBIT", 4_000, "2026-12-11T10:00:00Z");
+        publishEntryPosted(account, carolsAccount, "CREDIT", 700, "2026-12-12T10:00:00Z");
+        publishEntryPosted(account, UUID.randomUUID(), "CREDIT", 9_000, "2026-12-13T10:00:00Z");
+        publishEntryPosted(account, bobsAccount, "DEBIT", 5_000, "2026-12-31T19:00:00Z");
+        awaitLines(alice, account, 7);
+
+        ApiResponse summary = getJson(alice, december(account));
+
+        assertThat(summary.status()).isEqualTo(200);
+        assertThat(summary.body().get("currency").asString()).isEqualTo(CURRENCY);
+        assertThat(summary.body().get("totals").toString()).isEqualTo("""
+                [{"type":"INCOMING_PAYMENT","direction":"CREDIT","amount":9000,"count":1},\
+                {"type":"TRANSFER_OUT","direction":"DEBIT","amount":9000,"count":3},\
+                {"type":"TRANSFER_IN","direction":"CREDIT","amount":700,"count":1}]""");
+        assertThat(summary.body().get("topCounterparties").toString()).isEqualTo("""
+                [{"type":"TRANSFER_OUT","counterpartyName":"Bob B.","amount":5000,"count":2},\
+                {"type":"TRANSFER_OUT","counterpartyName":"Carol C.","amount":4000,"count":1},\
+                {"type":"TRANSFER_IN","counterpartyName":"Carol C.","amount":700,"count":1}]""");
+        assertThat(getJson(bob, december(account)).status()).isEqualTo(404);
+        assertThat(getJson(alice, "/v1/accounts/" + account + "/statement/summary").status()).isEqualTo(400);
+    }
+
+    private static String december(UUID account) {
+        return "/v1/accounts/" + account
+                + "/statement/summary?from=2026-11-30T19:00:00Z&to=2026-12-31T19:00:00Z";
+    }
+
     private List<JsonNode> awaitLines(User user, UUID account, int expected) {
         await().atMost(Duration.ofSeconds(15)).until(() -> lines(user, account).size() >= expected);
         List<JsonNode> lines = lines(user, account);

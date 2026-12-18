@@ -49,6 +49,27 @@
         "required" : [ "createdAt", "firstName", "id", "lastName", "phone" ],
         "type" : "object"
       },
+      "CounterpartyTotal" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "counterpartyName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "TRANSFER_OUT", "TRANSFER_IN", "TOP_UP", "PAYMENT", "INCOMING_PAYMENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "count", "counterpartyName", "type" ],
+        "type" : "object"
+      },
       "CreateTransferRequest" : {
         "properties" : {
           "amount" : {
@@ -217,6 +238,39 @@
         "required" : [ "accountId", "lines", "nextBefore" ],
         "type" : "object"
       },
+      "StatementSummary" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "topCounterparties" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CounterpartyTotal"
+            },
+            "type" : "array"
+          },
+          "totals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TypeTotal"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "accountId", "currency", "from", "to", "topCounterparties", "totals" ],
+        "type" : "object"
+      },
       "TopUpRequest" : {
         "properties" : {
           "amount" : {
@@ -291,6 +345,27 @@
           }
         },
         "required" : [ "amount", "createdAt", "currency", "failureReason", "fromAccountId", "id", "recipientName", "status" ],
+        "type" : "object"
+      },
+      "TypeTotal" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "TRANSFER_OUT", "TRANSFER_IN", "TOP_UP", "PAYMENT", "INCOMING_PAYMENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "count", "direction", "type" ],
         "type" : "object"
       }
     }
@@ -413,6 +488,59 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StatementPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/v1/accounts/{accountId}/statement/summary" : {
+      "get" : {
+        "operationId" : "statementSummary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementSummary"
                 }
               }
             },

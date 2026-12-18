@@ -1,0 +1,112 @@
+spring:
+  application:
+    name: assistant-service
+  config:
+    import:
+      - classpath:observability.yml
+      - classpath:security.yml
+      - classpath:api-docs.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/assistant
+    username: ${DB_USER:assistant}
+    password: ${DB_PASSWORD:assistant}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: assistant-service
+      client:
+        registration:
+          bank-service: &token-exchange
+            provider: keycloak
+            client-id: ${SERVICE_CLIENT_ID:assistant-service}
+            client-secret: ${SERVICE_CLIENT_SECRET:assistant-service-local-secret}
+            authorization-grant-type: urn:ietf:params:oauth:grant-type:token-exchange
+          marketplace-service: *token-exchange
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/fintech/protocol/openid-connect/token}
+  mvc:
+    problemdetails:
+      enabled: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          bank-service:
+            connect-timeout: 1000
+            read-timeout: 4000
+          marketplace-service:
+            connect-timeout: 1000
+            read-timeout: 4000
+
+server:
+  port: 8087
+  request:
+    header:
+      forwarded:
+        strategy: framework
+        use-prefix: true
+
+bank-service:
+  url: ${BANK_SERVICE_URL:http://localhost:8083}
+
+marketplace-service:
+  url: ${MARKETPLACE_SERVICE_URL:http://localhost:8085}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - com.fintech.assistant.common.DependencyUnavailableException
+          - com.fintech.assistant.model.AssistantUnavailableException
+    instances:
+      bank-service:
+        base-config: default
+      marketplace-service:
+        base-config: default
+      gemini:
+        base-config: default
+  retry:
+    configs:
+      default:
+        max-attempts: 2
+        wait-duration: 100ms
+        retry-exceptions:
+          - com.fintech.assistant.common.DependencyUnavailableException
+    instances:
+      bank-service:
+        base-config: default
+      marketplace-service:
+        base-config: default
+      gemini:
+        max-attempts: 2
+        wait-duration: 1s
+        retry-exceptions:
+          - com.fintech.assistant.model.ModelOverloadedException
+
+assistant:
+  time-zone: ${ASSISTANT_TIME_ZONE:Asia/Almaty}
+  daily-limit: ${ASSISTANT_DAILY_LIMIT:20}
+  remembered: 5
+  answer-lease: PT1M
+  retention: P30D
+  cleanup-interval: PT1H
+  token-exchange:
+    timeout: PT3S
+  model:
+    api-key: ${GEMINI_API_KEY:}
+    name: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    url: ${GEMINI_URL:https://generativelanguage.googleapis.com}
+    thinking-level: low
+    max-output-tokens: 4096
+    max-tool-calls: 5
+    call-timeout: PT10S
+    answer-timeout: PT25S

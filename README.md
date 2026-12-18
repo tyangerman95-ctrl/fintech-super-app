@@ -2,11 +2,11 @@
 
 A bank at the core, products around it: the same idea as Kaspi.kz, built as a portfolio project by one developer.
 
-Two products work today: a **bank** (onboarding, accounts, transfers by phone, statements) and a **marketplace** (shops, card purchases, refunds, seller payouts). Both reuse the same internal platforms for the ledger, payments, notifications and identity. The marketplace was added without changing a line of production code in the ledger, payment or bank services.
+Three products work today: a **bank** (onboarding, accounts, transfers by phone, statements), a **marketplace** (shops, card purchases, refunds, seller payouts) and an **AI assistant** that answers questions about your own money and orders. The bank and the marketplace reuse the same internal platforms for the ledger, payments, notifications and identity. The marketplace was added without changing a line of production code in the ledger, payment or bank services.
 
 The focus is what makes money software hard: no double charges, no lost events, and a clear answer to "what if it crashes right here?".
 
-**Stack:** Java 21, Spring Boot 4.2, Spring Cloud Gateway, PostgreSQL, Kafka, Redis, Keycloak, OpenTelemetry + Jaeger, Prometheus + Grafana, Testcontainers, Pact, k6. The web client is in Vue 3 and TypeScript.
+**Stack:** Java 21, Spring Boot 4.2, Spring Cloud Gateway, PostgreSQL, Kafka, Redis, Keycloak, OpenTelemetry + Jaeger, Prometheus + Grafana, Testcontainers, Pact, k6, Spring AI with Gemini. The web client is in Vue 3 and TypeScript.
 
 > Licensed and third-party parts are simulated: the card acquirer is a local service, and push, SMS and e-mail messages are written to the log. No real money or card data is involved.
 
@@ -36,11 +36,14 @@ Stop with `docker compose stop` (keeps everything; `docker compose start` contin
 | Bank API | http://localhost:8080/api/bank/swagger-ui.html |
 | Marketplace API | http://localhost:8080/api/marketplace/swagger-ui.html |
 | Notifications API | http://localhost:8080/api/notifications/swagger-ui.html |
+| Assistant API | http://localhost:8080/api/assistant/swagger-ui.html |
 | Grafana dashboard | http://localhost:3000 |
 | Traces in Jaeger | http://localhost:16686 |
 | Prometheus alerts | http://localhost:9090/alerts |
 
 In Swagger UI press **Authorize** and sign in the same way.
+
+The assistant needs a Gemini key: create one for free at https://aistudio.google.com/apikey, put `GEMINI_API_KEY=...` into a `.env` file and run `docker compose up -d`. Without a key it is turned off, and everything else works.
 
 If a port is taken, stop the program that uses it. Only PostgreSQL can be moved: put `POSTGRES_PORT=5433` into a `.env` file (see `.env.example`).
 
@@ -56,6 +59,7 @@ flowchart TB
     subgraph products [Products]
         bank[bank-service<br/>clients, transfers, statements]
         marketplace[marketplace-service<br/>shops, catalog, orders]
+        assistant[assistant-service<br/>questions in plain words]
     end
 
     subgraph platforms [Platforms]
@@ -67,7 +71,11 @@ flowchart TB
 
     gateway --> bank
     gateway --> marketplace
+    gateway --> assistant
     gateway --> notification
+    assistant -->|read only| bank
+    assistant -->|read only| marketplace
+    assistant -->|no personal data| gemini([Gemini])
     bank --> accounts
     bank --> processing
     marketplace --> accounts
@@ -135,6 +143,29 @@ stateDiagram-v2
 
 Until the buyer confirms receipt, the money stays in the seller's escrow account. Each state in progress has exactly one remote call to make, so a crash at any point has one clear way to continue.
 
+### A question to the assistant
+
+```mermaid
+sequenceDiagram
+    actor Alice
+    participant S as assistant-service
+    participant G as Gemini
+    participant K as Keycloak
+    participant B as bank-service
+
+    Alice->>S: How much did I transfer in December?
+    S->>G: the question, the list of functions
+    G-->>S: call periodTotals(1 December, 31 December)
+    S->>K: exchange Alice's token for one that only the bank accepts
+    S->>B: totals of Alice's accounts
+    B-->>S: 9 000 KZT, most of it to Bob B.
+    S->>G: 9000.00 KZT, most of it to person-1
+    G-->>S: You transferred 9 000 ₸, mostly to person-1
+    S-->>Alice: You transferred 9 000 ₸, mostly to Bob B.
+```
+
+The model has no access to anything. It can only ask for one of four functions, and all of them read. The bank counts the sums.
+
 ## What to look at
 
 | Problem | Solution | Where |
@@ -147,6 +178,8 @@ Until the buyer confirms receipt, the money stays in the seller's escrow account
 | Something still cannot be finished | After the last retry it is parked, shown in a metric and raises an alert. Nothing is dropped silently | `infra/prometheus/rules` |
 | A script on the page steals the token | The browser never gets one: the gateway signs the user in and keeps the tokens in Redis. The page has a strict Content Security Policy | `services/gateway` |
 | The browser loses the answer to a payment | The client repeats the operation with the same key, also after a page reload, and asks for a new key only after a final answer | `web/src/shared/idempotency` |
+| The AI invents a number or obeys a text it reads | Numbers come only from functions that read the caller's own data; there is no function that moves money; if a function fails, there is no answer | `services/assistant-service` |
+| Personal data goes to the AI provider | Names, accounts, phones and cards are replaced by aliases and put back into the answer. A test reads everything that was sent | `services/assistant-service` |
 | One team breaks another team's API | Consumer-driven contracts for REST and Kafka, verified in the build. The types of the web client are generated from the OpenAPI files | `contracts/` |
 
 Money is stored as whole minor units (`1250000` is 12 500.00 KZT), never as floating-point numbers.
@@ -240,7 +273,7 @@ The code is written so that the move is mostly infrastructure and configuration.
 | Secrets | Local defaults in the repository | Vault or Kubernetes secrets, rotated | Every secret comes from an environment variable |
 | Identity | Keycloak in development mode with test users | Keycloak cluster with its own database, HTTPS, no password grant | Own audience per service, client credentials between services |
 | Network | All ports open on localhost, plain HTTP | Only the gateway is public, TLS everywhere, network policies | Services do not trust the network: each one checks tokens |
-| Monitoring | Dashboard, 14 alert rules, traces in memory | Alertmanager with on-call, trace sampling and storage, log storage | Metrics, rules and dashboards are files; logs are structured JSON |
+| Monitoring | Dashboard, 15 alert rules, traces in memory | Alertmanager with on-call, trace sampling and storage, log storage | Metrics, rules and dashboards are files; logs are structured JSON |
 | Delivery | A GitHub Actions workflow builds and tests everything | Images per commit, deployment per service, gradual rollout | Every service builds alone; contracts catch breaking changes |
 
 **Work that needs code**
@@ -254,13 +287,14 @@ The code is written so that the move is mostly infrastructure and configuration.
 
 - Opening an account and the simulated top-up still call the ledger inside a database transaction. They are rare operations, and they should follow the transfer pattern.
 - Phone numbers are not verified.
+- On the free tier Google may read the requests to Gemini. They carry no personal data, but a real bank would need a paid plan or its own model.
 - The marketplace has no cart, delivery, partial refunds or commission.
 - The money that the acquirer owes the marketplace is tracked, but its transfer to a bank account is not modelled.
 
 ## Repository
 
 ```
-services/      gateway, two products, three platforms and the acquirer simulator
+services/      gateway, three products, three platforms and the acquirer simulator
 libs/          shared technical code: idempotency, outbox, scheduling, security, observability
 contracts/     Pact contracts between services, OpenAPI files of the public APIs
 web/           web client (Vue)

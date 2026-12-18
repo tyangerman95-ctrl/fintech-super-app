@@ -1,0 +1,12 @@
+package com.fintech.assistant.common;
+
+public enum ErrorCode {
+    ANSWER_BLOCKED,
+    ASSISTANT_BUSY,
+    ASSISTANT_DISABLED,
+    ASSISTANT_UNAVAILABLE,
+    DAILY_LIMIT_REACHED,
+    IDEMPOTENCY_KEY_REUSED,
+    REQUEST_IN_PROGRESS,
+    SERVICE_UNAVAILABLE
+}

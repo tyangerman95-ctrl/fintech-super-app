@@ -1,0 +1,241 @@
+{
+  "components" : {
+    "schemas" : {
+      "AnsweredQuestion" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "askedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "askedAt", "id", "text" ],
+        "type" : "object"
+      },
+      "AskRequest" : {
+        "properties" : {
+          "language" : {
+            "enum" : [ "ru", "kk", "en" ],
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "language", "text" ],
+        "type" : "object"
+      },
+      "AssistantStatus" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "questionsLeftToday" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "enabled", "questionsLeftToday" ],
+        "type" : "object"
+      },
+      "Conversation" : {
+        "properties" : {
+          "nextBefore" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "questions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AnsweredQuestion"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "nextBefore", "questions" ],
+        "type" : "object"
+      },
+      "Problem" : {
+        "properties" : {
+          "code" : {
+            "enum" : [ "ANSWER_BLOCKED", "ASSISTANT_BUSY", "ASSISTANT_DISABLED", "ASSISTANT_UNAVAILABLE", "DAILY_LIMIT_REACHED", "IDEMPOTENCY_KEY_REUSED", "REQUEST_IN_PROGRESS", "SERVICE_UNAVAILABLE" ],
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "Assistant API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/v1/questions" : {
+      "delete" : {
+        "operationId" : "conversationForget",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      },
+      "get" : {
+        "operationId" : "conversationQuestions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conversation"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      },
+      "post" : {
+        "operationId" : "conversationAsk",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnsweredQuestion"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      }
+    },
+    "/v1/status" : {
+      "get" : {
+        "operationId" : "conversationStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistantStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      }
+    }
+  }
+}

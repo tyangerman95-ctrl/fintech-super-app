@@ -200,6 +200,11 @@ public abstract class BankIntegrationTest {
     }
 
     protected void publishEntryPosted(UUID accountId, UUID counterpartyAccountId, String direction, long amount) {
+        publishEntryPosted(accountId, counterpartyAccountId, direction, amount, Instant.now().toString());
+    }
+
+    protected void publishEntryPosted(UUID accountId, UUID counterpartyAccountId, String direction, long amount,
+            String postedAt) {
         publish(accountId.toString(), envelope("EntryPosted", Map.of(
                 "entryId", UuidCreator.getTimeOrderedEpoch().toString(),
                 "accountId", accountId.toString(),
@@ -208,7 +213,7 @@ public abstract class BankIntegrationTest {
                 "direction", direction,
                 "amount", amount,
                 "currency", CURRENCY,
-                "postedAt", Instant.now().toString())));
+                "postedAt", postedAt)));
     }
 
     protected String envelope(String type, Map<String, Object> payload) {

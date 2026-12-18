@@ -3,6 +3,7 @@ package com.fintech.bank.statement;
 import com.fintech.bank.client.Client;
 import com.fintech.bank.common.ReadDataSourceConfiguration;
 import com.fintech.bank.common.Timestamps;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -68,6 +69,64 @@ class StatementRepository {
                 .param("before", before)
                 .param("limit", limit)
                 .query(LINE)
+                .list();
+    }
+
+    String currencyOf(UUID accountId) {
+        return jdbc.sql("SELECT currency FROM bank_accounts WHERE id = :accountId")
+                .param("accountId", accountId)
+                .query(String.class)
+                .single();
+    }
+
+    List<StatementSummary.TypeTotal> totalsByType(UUID accountId, Instant from, Instant to) {
+        return jdbc.sql("""
+                        SELECT l.direction,
+                               a.id IS NOT NULL AS client_counterparty,
+                               f.account_id IS NOT NULL AND l.direction = 'CREDIT' AS top_up,
+                               sum(l.amount) AS amount, count(*) AS lines
+                        FROM statement_lines l
+                        LEFT JOIN bank_accounts a ON a.id = l.counterparty_account_id
+                        LEFT JOIN funding_accounts f ON f.account_id = l.counterparty_account_id
+                        WHERE l.account_id = :accountId AND l.posted_at >= :from AND l.posted_at < :to
+                        GROUP BY 1, 2, 3
+                        ORDER BY amount DESC, 1, 2, 3
+                        """)
+                .param("accountId", accountId)
+                .param("from", Timestamps.toDatabase(from))
+                .param("to", Timestamps.toDatabase(to))
+                .query((rs, rowNum) -> new StatementSummary.TypeTotal(
+                        StatementLineType.of(rs.getString("direction"), rs.getBoolean("client_counterparty"),
+                                rs.getBoolean("top_up")),
+                        rs.getString("direction"), rs.getLong("amount"), rs.getLong("lines")))
+                .list();
+    }
+
+    List<StatementSummary.CounterpartyTotal> topCounterparties(UUID accountId, Instant from, Instant to,
+            int perDirection) {
+        return jdbc.sql("""
+                        SELECT direction, first_name, last_name, amount, lines
+                        FROM (
+                            SELECT l.direction, c.id, c.first_name, c.last_name,
+                                   sum(l.amount) AS amount, count(*) AS lines,
+                                   row_number() OVER (PARTITION BY l.direction
+                                                      ORDER BY sum(l.amount) DESC, c.id) AS place
+                            FROM statement_lines l
+                            JOIN bank_accounts a ON a.id = l.counterparty_account_id
+                            JOIN clients c ON c.id = a.client_id
+                            WHERE l.account_id = :accountId AND l.posted_at >= :from AND l.posted_at < :to
+                            GROUP BY l.direction, c.id) totals
+                        WHERE place <= :perDirection
+                        ORDER BY direction DESC, place
+                        """)
+                .param("accountId", accountId)
+                .param("from", Timestamps.toDatabase(from))
+                .param("to", Timestamps.toDatabase(to))
+                .param("perDirection", perDirection)
+                .query((rs, rowNum) -> new StatementSummary.CounterpartyTotal(
+                        StatementLineType.of(rs.getString("direction"), true, false),
+                        Client.displayName(rs.getString("first_name"), rs.getString("last_name")),
+                        rs.getLong("amount"), rs.getLong("lines")))
                 .list();
     }
 }

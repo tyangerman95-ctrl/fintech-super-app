@@ -3,6 +3,7 @@ package com.fintech.bank;
 import static org.awaitility.Awaitility.await;
 
 import au.com.dius.pact.provider.PactVerifyProvider;
+import au.com.dius.pact.provider.junit5.HttpTestTarget;
 import au.com.dius.pact.provider.junit5.MessageTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
@@ -12,10 +13,13 @@ import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.apache.hc.core5.http.HttpRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpHeaders;
 import tools.jackson.databind.JsonNode;
 
 @Provider("bank-service")
@@ -27,12 +31,16 @@ class ContractVerificationTest extends BankIntegrationTest {
 
     @BeforeEach
     void target(PactVerificationContext context) {
-        context.setTarget(new MessageTestTarget(List.of(getClass().getPackageName())));
+        context.setTarget(new HttpTestTarget("localhost", port));
+        context.addAdditionalTarget(new MessageTestTarget(List.of(getClass().getPackageName())));
     }
 
     @TestTemplate
     @ExtendWith(PactVerificationInvocationContextProvider.class)
-    void honoursConsumerContracts(PactVerificationContext context) {
+    void honoursConsumerContracts(PactVerificationContext context, HttpRequest request) {
+        if (request != null) {
+            request.setHeader(HttpHeaders.AUTHORIZATION, "Bearer " + sender.token());
+        }
         context.verifyInteraction();
     }
 
@@ -44,6 +52,22 @@ class ContractVerificationTest extends BankIntegrationTest {
     @State("a transfer between two bank clients failed")
     void failedTransfer() {
         finishedTransfer("FAILED", "PaymentFailed");
+    }
+
+    @State("a bank client sent a transfer on 10 December 2026")
+    Map<String, Object> clientWithATransfer() {
+        sender = onboarded("Alice", "Smith");
+        UUID account = openAccount(sender);
+        stubBalance(account, 1_250_000);
+        publishEntryPosted(account, openAccount(onboarded("Bob", "Brown")), "DEBIT", 900_000, "2026-12-10T10:00:00Z");
+        await().atMost(Duration.ofSeconds(15)).until(() -> !getJson(sender, "/v1/accounts/" + account + "/statement")
+                .body().get("lines").isEmpty());
+        return Map.of("accountId", account.toString());
+    }
+
+    @State("the user is not a bank client")
+    void notABankClient() {
+        sender = newUser();
     }
 
     @PactVerifyProvider("a transfer sent notification request")

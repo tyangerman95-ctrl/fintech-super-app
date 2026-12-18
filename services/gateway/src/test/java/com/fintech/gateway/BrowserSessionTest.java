@@ -30,7 +30,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 class BrowserSessionTest extends GatewayIntegrationTest {
 
     private static final String[] ALL_SERVICES =
-            {"fintech-api", "bank-service", "notification-service", "marketplace-service"};
+            {"fintech-api", "bank-service", "notification-service", "marketplace-service", "assistant-service"};
     private static final Duration FRESH = Duration.ofMinutes(5);
     private static final Duration ABOUT_TO_EXPIRE = Duration.ofSeconds(20);
 

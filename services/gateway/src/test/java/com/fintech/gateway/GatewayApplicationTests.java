@@ -94,6 +94,22 @@ class GatewayApplicationTests extends GatewayIntegrationTest {
     }
 
     @Test
+    void routesAssistantTokensToTheAssistant() {
+        String user = UUID.randomUUID().toString();
+        String bankOnly = TestIdentityProvider.userToken(user, "fintech-api", "bank-service");
+        String assistant = TestIdentityProvider.userToken(user, "fintech-api", "assistant-service");
+        ASSISTANT.stubFor(get(urlEqualTo("/v1/status")).willReturn(aResponse().withStatus(200)));
+
+        assertThat(status("/api/assistant/v1/status", null)).isEqualTo(401);
+        assertThat(status("/api/assistant/v1/status", bankOnly)).isEqualTo(403);
+        ASSISTANT.verify(0, getRequestedFor(urlEqualTo("/v1/status")));
+
+        assertThat(status("/api/assistant/v1/status", assistant)).isEqualTo(200);
+        ASSISTANT.verify(1, getRequestedFor(urlEqualTo("/v1/status"))
+                .withHeader(HttpHeaders.AUTHORIZATION, equalTo("Bearer " + assistant)));
+    }
+
+    @Test
     void apiDocsArePublicAndKnowTheirPrefix() {
         BANK.stubFor(get(urlEqualTo("/v3/api-docs")).willReturn(aResponse()
                 .withStatus(200)

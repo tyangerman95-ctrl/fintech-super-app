@@ -96,6 +96,7 @@ class SecurityConfiguration {
                 .pathMatchers("/api/bank/**").access(audience("bank-service"))
                 .pathMatchers("/api/notifications/**").access(audience("notification-service"))
                 .pathMatchers("/api/marketplace/**").access(audience("marketplace-service"))
+                .pathMatchers("/api/assistant/**").access(audience("assistant-service"))
                 .pathMatchers("/api/**", "/actuator/**").denyAll()
                 .pathMatchers(HttpMethod.GET).permitAll()
                 .pathMatchers(HttpMethod.HEAD).permitAll()

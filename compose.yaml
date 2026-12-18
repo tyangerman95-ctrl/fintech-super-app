@@ -206,6 +206,8 @@ services:
         condition: service_started
       marketplace-service:
         condition: service_started
+      assistant-service:
+        condition: service_started
       web:
         condition: service_healthy
       redis:
@@ -217,6 +219,7 @@ services:
       BANK_SERVICE_URL: http://bank-service:8083
       NOTIFICATION_SERVICE_URL: http://notification-service:8084
       MARKETPLACE_SERVICE_URL: http://marketplace-service:8085
+      ASSISTANT_SERVICE_URL: http://assistant-service:8087
       WEB_URL: http://web:8080
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:-redis-local-password}
@@ -362,6 +365,35 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health/readiness"]
+
+  assistant-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: assistant-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bank-service:
+        condition: service_started
+      marketplace-service:
+        condition: service_started
+      jaeger:
+        condition: service_started
+    environment:
+      <<: *service-env
+      BANK_SERVICE_URL: http://bank-service:8083
+      MARKETPLACE_SERVICE_URL: http://marketplace-service:8085
+      SERVICE_CLIENT_SECRET: ${ASSISTANT_CLIENT_SECRET:-assistant-service-local-secret}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      ASSISTANT_DAILY_LIMIT: ${ASSISTANT_DAILY_LIMIT:-20}
+    ports:
+      - "8087:8087"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8087/actuator/health/readiness"]
 
   acquiring-sim:
     <<: *service

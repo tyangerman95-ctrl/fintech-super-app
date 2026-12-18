@@ -53,6 +53,11 @@ spring:
               predicates:
                 - Path=/api/marketplace/**
               filters: *api-filters
+            - id: assistant
+              uri: ${ASSISTANT_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/assistant/**
+              filters: *api-filters
             - id: web
               uri: ${WEB_URL:http://localhost:5173}
               order: 100

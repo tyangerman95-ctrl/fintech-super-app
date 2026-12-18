@@ -1,6 +1,7 @@
 package com.fintech.marketplace;
 
 import au.com.dius.pact.provider.PactVerifyProvider;
+import au.com.dius.pact.provider.junit5.HttpTestTarget;
 import au.com.dius.pact.provider.junit5.MessageTestTarget;
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvider;
@@ -9,9 +10,11 @@ import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import java.util.List;
 import java.util.UUID;
+import org.apache.hc.core5.http.HttpRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpHeaders;
 import tools.jackson.databind.JsonNode;
 
 @Provider("marketplace-service")
@@ -23,12 +26,16 @@ class ContractVerificationTest extends MarketplaceIntegrationTest {
 
     @BeforeEach
     void target(PactVerificationContext context) {
-        context.setTarget(new MessageTestTarget(List.of(getClass().getPackageName())));
+        context.setTarget(new HttpTestTarget("localhost", port));
+        context.addAdditionalTarget(new MessageTestTarget(List.of(getClass().getPackageName())));
     }
 
     @TestTemplate
     @ExtendWith(PactVerificationInvocationContextProvider.class)
-    void honoursConsumerContracts(PactVerificationContext context) {
+    void honoursConsumerContracts(PactVerificationContext context, HttpRequest request) {
+        if (request != null) {
+            request.setHeader(HttpHeaders.AUTHORIZATION, "Bearer " + buyer.token());
+        }
         context.verifyInteraction();
     }
 
